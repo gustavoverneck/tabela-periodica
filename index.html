@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabela Periódica Interativa</title>
+<meta name="description" content="Tabela periódica interativa: distribuição eletrônica, informações e a forma mais estável de cada elemento.">
+<style>
+:root{
+  --bg:#0f1218; --panel:#171b24; --panel2:#1f2430; --line:#2c3342; --txt:#e8ecf3; --mut:#9aa4b5;
+  --am:#ff6b6b; --ate:#ffa94d; --mt:#ffd43b; --mp:#8ce99a; --sm:#38d9a9; --nm:#4dabf7;
+  --ha:#748ffc; --gn:#da77f2; --la:#f783ac; --ac:#e599f7;
+  --gas:#66d9e8; --liq:#4c6ef5; --sol:#fab005; --unk:#868e96;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 20px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(1.2rem,3vw,1.8rem);margin:0;letter-spacing:.3px}
+h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--mut);margin-top:4px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.controls input{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:10px;font-size:.95rem;width:190px}
+button.toggle{background:var(--panel2);color:var(--txt);border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:.95rem;cursor:pointer;font-weight:600}
+button.toggle.on{background:linear-gradient(135deg,#4c6ef5,#7950f2);border-color:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 20px 10px;font-size:.8rem;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend span.dim{opacity:.35}
+.wrap{overflow-x:auto;padding:0 12px 24px}
+.table{display:grid;grid-template-columns:repeat(18,minmax(46px,1fr));grid-template-rows:repeat(7,auto) 14px repeat(2,auto);gap:3px;min-width:880px;max-width:1500px;margin:0 auto}
+.el{position:relative;aspect-ratio:1/1.12;border-radius:6px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);
+  cursor:pointer;padding:3px 4px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s,box-shadow .12s,opacity .2s;overflow:hidden}
+.el:hover,.el:focus-visible{transform:scale(1.12);z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.6);outline:none}
+.el .z{font-size:.6rem;color:var(--mut)}
+.el .s{font-size:clamp(.85rem,1.5vw,1.25rem);font-weight:700;text-align:center;line-height:1}
+.el .n{font-size:.5rem;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.el .f,.el .t{display:none}
+.el.faded{opacity:.15}
+.ph{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--mut);border:1px dashed var(--line);border-radius:6px}
+/* modo formas estáveis */
+body.stable .el{border-top-color:var(--st);background:color-mix(in srgb,var(--st) 10%,var(--panel))}
+body.stable .el .s,body.stable .el .n{display:none}
+body.stable .el .f{display:block;font-size:clamp(.8rem,1.4vw,1.15rem);font-weight:700;text-align:center;line-height:1}
+body.stable .el .t{display:block;font-size:.5rem;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend .lstate{display:none} body.stable .legend .lcat{display:none} body.stable .legend .lstate{display:inline-flex}
+.info-mode{padding:0 20px 8px;color:var(--mut);font-size:.85rem;display:none} body.stable .info-mode{display:block}
+
+/* painel */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:980px;width:100%;max-height:92vh;overflow:auto;position:relative}
+.close{position:sticky;top:10px;display:block;margin:10px 10px -46px auto;background:var(--panel2);border:1px solid var(--line);color:var(--txt);width:36px;height:36px;border-radius:50%;font-size:1.2rem;cursor:pointer;z-index:2}
+.head{display:flex;gap:16px;align-items:center;padding:20px 20px 10px;border-bottom:1px solid var(--line)}
+.big{width:92px;height:100px;border-radius:12px;background:var(--panel2);border-top:6px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.big b{font-size:2.2rem}.big span{font-size:.75rem;color:var(--mut)}
+.head h2{margin:0 0 4px;font-size:1.6rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.75rem;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--mut)}
+.chip b{color:var(--txt);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0}
+section.box{padding:16px 20px;border-bottom:1px solid var(--line)}
+.grid2 section.box:first-child{border-right:1px solid var(--line)}
+section.box h3{margin:0 0 10px;font-size:1rem;color:#c5cfe0;text-transform:uppercase;letter-spacing:.8px;font-size:.8rem}
+canvas#mol{width:100%;height:300px;background:radial-gradient(circle at 50% 45%,#232a38,#12151c);border-radius:12px;touch-action:none;cursor:grab;display:block}
+.formula{font-size:1.5rem;font-weight:700;margin:10px 0 2px}
+.muted{color:var(--mut);font-size:.88rem;line-height:1.45}
+.cfg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1rem;line-height:1.7;background:var(--panel2);padding:8px 10px;border-radius:8px;word-break:break-word;margin:4px 0 10px}
+.cfg .hl{color:#ffd43b;font-weight:700}
+.lbl{font-size:.75rem;color:var(--mut);margin-top:6px}
+.shells{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.shells div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center;font-size:.8rem}
+.shells div b{display:block;font-size:1rem}
+.atomrow{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+svg#bohr{flex:none}
+.orbs{display:flex;flex-wrap:wrap;gap:10px}
+.orb{display:flex;flex-direction:column;align-items:center;gap:3px}
+.orb .bx{display:flex}
+.orb .bx span{width:24px;height:28px;border:1px solid #6b7690;display:flex;align-items:center;justify-content:center;font-size:.85rem;letter-spacing:-2px;margin-left:-1px;background:#1a1f29}
+.orb small{color:var(--mut);font-size:.72rem}
+.note{font-size:.75rem;color:#ffa94d;margin-top:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{transform-origin:130px 130px;animation:spin linear infinite}
+footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 20px 30px}
+@media (max-width:760px){
+  .grid2{grid-template-columns:1fr}
+  .grid2 section.box:first-child{border-right:none}
+  .overlay{padding:0;align-items:flex-end}
+  .card{max-height:94vh;border-radius:16px 16px 0 0}
+  .controls input{width:150px}
+  canvas#mol{height:260px}
+}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tabela Periódica Interativa<small>Clique em um elemento para ver a distribuição eletrônica, informações e sua forma mais estável.</small></h1>
+  <div class="controls">
+    <input id="busca" type="search" placeholder="Buscar (nome, símbolo, Z)" aria-label="Buscar elemento">
+    <button id="modo" class="toggle" aria-pressed="false">⚛ Formas estáveis</button>
+  </div>
+</header>
+<div class="legend" id="legenda"></div>
+<p class="info-mode">Modo <b>formas estáveis</b>: cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm (ex.: H₂, O₂, S₈, P₄, metais em rede cristalina). Cores indicam o estado físico. CCC = cúbica de corpo centrado · CFC = cúbica de faces centradas · HC = hexagonal compacta · CS = cúbica simples.</p>
+<div class="wrap"><div class="table" id="tabela"></div></div>
+<footer>Dados de massa atômica (IUPAC, valores arredondados), eletronegatividade de Pauling e estruturas cristalinas à temperatura ambiente. Para Z ≥ 100 a configuração eletrônica e as propriedades são previstas.</footer>
+
+<div class="overlay" id="ov" role="dialog" aria-modal="true">
+  <div class="card" id="card">
+    <button class="close" id="fechar" aria-label="Fechar">×</button>
+    <div class="head" id="cab"></div>
+    <div class="grid2">
+      <section class="box">
+        <h3>Forma mais estável</h3>
+        <canvas id="mol" aria-label="Modelo 3D da forma estável"></canvas>
+        <div class="formula" id="fform"></div>
+        <div class="muted" id="fdesc"></div>
+        <div class="lbl">Como é encontrado na natureza</div>
+        <div class="muted" id="fnat"></div>
+      </section>
+      <section class="box">
+        <h3>Distribuição eletrônica</h3>
+        <div class="lbl">Diagrama de Linus Pauling (ordem energética)</div>
+        <div class="cfg" id="cpau"></div>
+        <div class="lbl">Ordem geométrica (por camadas)</div>
+        <div class="cfg" id="cgeo"></div>
+        <div class="lbl">Notação de gás nobre</div>
+        <div class="cfg" id="cgn"></div>
+        <div class="lbl">Elétrons por camada</div>
+        <div class="shells" id="cam"></div>
+        <div id="cnote"></div>
+      </section>
+    </div>
+    <section class="box">
+      <h3>Modelo atômico e orbitais da camada externa</h3>
+      <div class="atomrow"><svg id="bohr" width="260" height="260" viewBox="0 0 260 260"></svg><div><div class="lbl" style="margin-bottom:8px">Diagrama de orbitais (regra de Hund) — elétrons além do cerne de gás nobre</div><div class="orbs" id="orbs"></div></div></div>
+    </section>
+    <section class="box" style="border-bottom:none">
+      <h3>Sobre o elemento</h3>
+      <div class="muted" id="sobre" style="font-size:.95rem"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Z|símbolo|nome|massa|eletroneg.|categoria|estrutura|natureza|descrição
+const RAW = `
+1|H|Hidrogênio|1,008|2,20|nm|di|Quase sempre combinado: água (H₂O), hidrocarbonetos e matéria orgânica; H₂ livre é raro na Terra.|Elemento mais leve e mais abundante do universo (~75% da massa da matéria comum). É o combustível das estrelas, que o fundem em hélio.
+2|He|Hélio|4,0026||gn|mono|Gás natural e traços na atmosfera; formado pelo decaimento alfa de elementos radioativos.|Segundo elemento mais abundante do universo. Gás nobre muito leve, usado em balões e no resfriamento de ímãs supercondutores (hélio líquido a −269 °C).
+3|Li|Lítio|6,94|0,98|am|bcc|Minerais como o espodumênio e salmouras de lagos salgados.|Metal mais leve que existe, tão pouco denso que flutua na água. É a base das baterias de íon-lítio de celulares e carros elétricos.
+4|Be|Berílio|9,0122|1,57|ate|hcp|Mineral berilo, cujas variedades são a esmeralda e a água-marinha.|Metal leve e muito rígido, quase transparente aos raios X — usado em janelas de detectores e no telescópio James Webb. Seus compostos são tóxicos.
+5|B|Boro|10,81|2,04|sm|b12|Bórax e ácido bórico, em depósitos de lagos secos.|Semimetal duríssimo cujos átomos se organizam em icosaedros B₁₂. Usado em vidros resistentes ao calor (borossilicato) e como absorvedor de nêutrons.
+6|C|Carbono|12,011|2,55|nm|graf|Grafite e diamante nativos, CO₂ no ar, carbonatos (calcário) e em todos os seres vivos.|Base da química orgânica e da vida. Nas condições ambiente o grafite é a forma mais estável; o diamante é metaestável. Também forma grafeno, nanotubos e fulerenos.
+7|N|Nitrogênio|14,007|3,04|nm|di|Livre como N₂: cerca de 78% da atmosfera.|A ligação tripla do N₂ é uma das mais fortes da química, por isso o gás é pouco reativo. Essencial em proteínas e no DNA.
+8|O|Oxigênio|15,999|3,44|nm|di|Livre como O₂ (21% do ar); combinado na água e nos silicatos das rochas.|Elemento mais abundante da crosta terrestre. Também forma o ozônio (O₃), que protege a Terra da radiação ultravioleta.
+9|F|Flúor|18,998|3,98|ha|di|Fluorita (CaF₂) e criolita; nunca livre.|Elemento mais eletronegativo e mais reativo da tabela. Fluoretos protegem os dentes; o teflon é um polímero de carbono e flúor.
+10|Ne|Neônio|20,180||gn|mono|Traços na atmosfera (0,0018%).|Gás nobre famoso pela luz vermelho-alaranjada dos letreiros luminosos.
+11|Na|Sódio|22,990|0,93|am|bcc|Halita (sal-gema, NaCl) e dissolvido na água do mar.|Metal alcalino macio (corta com faca) que reage violentamente com a água. O íon Na⁺ é essencial para a transmissão de impulsos nervosos.
+12|Mg|Magnésio|24,305|1,31|ate|hcp|Dolomita, magnesita e íons na água do mar.|Metal leve usado em ligas para aviões e carros. Queima com luz branca intensa e é o átomo central da clorofila.
+13|Al|Alumínio|26,982|1,61|mp|fcc|Bauxita (minério de Al₂O₃) e argilas.|Metal mais abundante da crosta terrestre. Uma fina camada de óxido o protege da corrosão. Muito reciclado.
+14|Si|Silício|28,085|1,90|sm|diam|Quartzo (SiO₂), areia e silicatos — nunca livre.|Segundo elemento mais abundante da crosta. Semicondutor que é a base dos chips e das células solares.
+15|P|Fósforo|30,974|2,19|nm|p4|Fosfatos minerais, como a apatita; nunca livre.|O fósforo branco (P₄) é o estado de referência padrão; o vermelho e o negro são formas mais estáveis termodinamicamente. Essencial no DNA, nos ossos e no ATP.
+16|S|Enxofre|32,06|2,58|nm|s8|Enxofre nativo próximo a vulcões, sulfetos (pirita) e sulfatos (gipsita).|A forma estável é o enxofre rômbico, formado por anéis em coroa S₈. Usado na fabricação de ácido sulfúrico, o químico industrial mais produzido.
+17|Cl|Cloro|35,45|3,16|ha|di|Halita (NaCl) e dissolvido na água do mar.|Gás amarelo-esverdeado e tóxico. Usado no tratamento de água, na produção de PVC e em alvejantes.
+18|Ar|Argônio|39,948||gn|mono|Atmosfera (0,93%), proveniente do decaimento do ⁴⁰K.|Gás nobre mais abundante no ar. Usado como atmosfera inerte em soldagem e em lâmpadas.
+19|K|Potássio|39,098|0,82|am|bcc|Silvita (KCl), feldspatos e micas.|Metal alcalino muito reativo. O íon K⁺ é essencial para o funcionamento das células; adubos são ricos em potássio.
+20|Ca|Cálcio|40,078|1,00|ate|fcc|Calcário e mármore (CaCO₃), gipsita (CaSO₄·2H₂O).|Componente principal de ossos, dentes e conchas. Base do cimento e da cal.
+21|Sc|Escândio|44,956|1,36|mt|hcp|Disperso em minerais raros, como a tortveitita.|Metal leve; pequenas quantidades em ligas de alumínio produzem quadros de bicicleta e tacos esportivos.
+22|Ti|Titânio|47,867|1,54|mt|hcp|Ilmenita (FeTiO₃) e rutilo (TiO₂).|Leve, resistente e biocompatível: usado em próteses, implantes e aeronaves. O TiO₂ é o pigmento branco mais usado.
+23|V|Vanádio|50,942|1,63|mt|bcc|Vanadinita, carnotita e petróleo.|Aumenta a dureza e a resistência do aço. Usado em baterias de fluxo para armazenar energia.
+24|Cr|Cromo|51,996|1,66|mt|bcc|Cromita (FeCr₂O₄).|Dá brilho e resistência à corrosão (aço inox, cromagem). Exceção famosa da distribuição: 3d⁵ 4s¹.
+25|Mn|Manganês|54,938|1,55|mt|cplx|Pirolusita (MnO₂) e nódulos no fundo do oceano.|Essencial na fabricação do aço. Sua forma estável (α-Mn) tem uma estrutura cúbica complexa com 58 átomos por célula.
+26|Fe|Ferro|55,845|1,83|mt|bcc|Hematita (Fe₂O₃) e magnetita (Fe₃O₄); o Brasil é grande produtor.|Metal mais usado pela humanidade, na forma de aço. O núcleo da Terra é majoritariamente ferro. É ferromagnético e está na hemoglobina.
+27|Co|Cobalto|58,933|1,88|mt|hcp|Cobaltita e associado a minérios de níquel e cobre.|Ferromagnético; usado em baterias, superligas e no pigmento azul-cobalto. Faz parte da vitamina B12.
+28|Ni|Níquel|58,693|1,91|mt|fcc|Pentlandita e lateritas.|Resistente à corrosão; usado no aço inox, em moedas e baterias. Ferromagnético.
+29|Cu|Cobre|63,546|1,90|mt|fcc|Cobre nativo e calcopirita (CuFeS₂).|Excelente condutor elétrico, usado em fios. Um dos primeiros metais trabalhados pelo ser humano. Exceção na distribuição: 3d¹⁰ 4s¹.
+30|Zn|Zinco|65,38|1,65|mt|hcp|Esfalerita (ZnS).|Usado na galvanização do aço contra ferrugem e na liga latão (Cu + Zn). Essencial para o sistema imunológico.
+31|Ga|Gálio|69,723|1,81|mp|orto|Traços na bauxita e na esfalerita.|Derrete na palma da mão (29,8 °C). GaAs e GaN são semicondutores usados em LEDs e lasers. No sólido os átomos formam pares Ga₂.
+32|Ge|Germânio|72,630|2,01|sm|diam|Subproduto do refino de zinco.|Semimetal semicondutor previsto por Mendeleev como "eka-silício". Usado em fibras ópticas e óptica infravermelha.
+33|As|Arsênio|74,922|2,18|sm|layer|Arsenopirita (FeAsS) e outros sulfetos.|Semimetal tóxico. O arsênio cinza (forma estável) é formado por camadas onduladas de átomos. Usado em semicondutores (GaAs).
+34|Se|Selênio|78,971|2,55|nm|helix|Em minérios de cobre (subproduto).|O selênio cinza é formado por cadeias helicoidais. É fotocondutor e um micronutriente essencial.
+35|Br|Bromo|79,904|2,96|ha|diliq|Brometos dissolvidos na água do mar e em salmouras.|Um dos dois únicos elementos líquidos a 25 °C: um líquido vermelho-castanho de moléculas Br₂, que evapora facilmente.
+36|Kr|Criptônio|83,798|3,00|gn|mono|Traços na atmosfera.|Gás nobre usado em lâmpadas de alto desempenho e em lasers.
+37|Rb|Rubídio|85,468|0,82|am|bcc|Lepidolita e polucita.|Metal alcalino que pega fogo em contato com o ar. Usado em relógios atômicos e GPS.
+38|Sr|Estrôncio|87,62|0,95|ate|fcc|Celestita (SrSO₄) e estroncianita.|Seus sais dão a cor vermelha dos fogos de artifício.
+39|Y|Ítrio|88,906|1,22|mt|hcp|Monazita e xenotímio (com terras-raras).|Usado em LEDs brancos, lasers (YAG) e supercondutores de alta temperatura (YBCO).
+40|Zr|Zircônio|91,224|1,33|mt|hcp|Zircão (ZrSiO₄).|Muito resistente à corrosão e transparente a nêutrons: reveste o combustível de reatores nucleares.
+41|Nb|Nióbio|92,906|1,6|mt|bcc|Pirocloro — o Brasil (Araxá, MG) detém cerca de 90% da produção mundial.|Supercondutor usado em ímãs de ressonância magnética e no acelerador LHC. Melhora a resistência de aços.
+42|Mo|Molibdênio|95,95|2,16|mt|bcc|Molibdenita (MoS₂).|Alto ponto de fusão; usado em aços especiais. Essencial em enzimas que fixam nitrogênio.
+43|Tc|Tecnécio|[98]|1,9|mt|hcp|Praticamente inexistente na natureza; obtido em reatores.|Primeiro elemento produzido artificialmente (1937). O ⁹⁹ᵐTc é o radioisótopo mais usado em diagnósticos de medicina nuclear.
+44|Ru|Rutênio|101,07|2,2|mt|hcp|Em minérios de platina.|Metal do grupo da platina, usado em contatos elétricos e catalisadores.
+45|Rh|Ródio|102,91|2,28|mt|fcc|Em minérios de platina.|Um dos metais mais caros do mundo; usado em catalisadores automotivos.
+46|Pd|Paládio|106,42|2,20|mt|fcc|Nativo ou junto a minérios de platina e níquel.|Absorve até 900 vezes seu volume em hidrogênio. Exceção na distribuição: 4d¹⁰ (sem elétrons em 5s).
+47|Ag|Prata|107,87|1,93|mt|fcc|Prata nativa e argentita (Ag₂S).|Melhor condutor elétrico e térmico entre todos os metais. Tem ação antibacteriana.
+48|Cd|Cádmio|112,41|1,69|mt|hcp|Em minérios de zinco.|Tóxico; usado em baterias Ni-Cd, pigmentos e barras de controle de reatores.
+49|In|Índio|114,82|1,78|mp|tet|Em minérios de zinco.|Tão macio que "grita" ao ser dobrado. O óxido de índio-estanho (ITO) é usado em telas sensíveis ao toque.
+50|Sn|Estanho|118,71|1,96|mp|tet|Cassiterita (SnO₂).|O estanho branco (β, tetragonal) é estável acima de 13 °C; abaixo dele vira lentamente estanho cinza (α). Usado em soldas e no bronze.
+51|Sb|Antimônio|121,76|2,05|sm|layer|Estibinita (Sb₂S₃).|Semimetal em camadas onduladas; usado em ligas de chumbo e retardantes de chama.
+52|Te|Telúrio|127,60|2,1|sm|helix|Teluretos de ouro e prata.|Forma cadeias helicoidais como o selênio. Usado em painéis solares de CdTe.
+53|I|Iodo|126,90|2,66|ha|dicr|Iodatos, algas marinhas e água do mar.|Sólido cinza-violeta formado por moléculas I₂, que sublima em vapor violeta. Essencial para a tireoide (sal iodado).
+54|Xe|Xenônio|131,29|2,6|gn|mono|Traços na atmosfera.|Gás nobre que forma compostos (como XeF₂). Usado em faróis de carros e na propulsão iônica de satélites.
+55|Cs|Césio|132,91|0,79|am|bcc|Polucita.|Metal muito reativo que funde a 28 °C. A transição do ¹³³Cs define o segundo nos relógios atômicos.
+56|Ba|Bário|137,33|0,89|ate|bcc|Barita (BaSO₄).|O sulfato de bário é contraste em radiografias do sistema digestivo; sais de bário dão cor verde aos fogos.
+57|La|Lantânio|138,91|1,10|la|dhcp|Monazita e bastnasita (terras-raras).|Dá nome à série dos lantanídeos. Usado em lentes de câmeras e baterias NiMH.
+58|Ce|Cério|140,12|1,12|la|fcc|Monazita e bastnasita.|Lantanídeo mais abundante. Usado em pedras de isqueiro e no polimento de vidros.
+59|Pr|Praseodímio|140,91|1,13|la|dhcp|Monazita e bastnasita.|Usado em ímãs permanentes e em vidros de proteção para soldadores.
+60|Nd|Neodímio|144,24|1,14|la|dhcp|Monazita e bastnasita.|Ímãs de neodímio (NdFeB) são os ímãs permanentes mais fortes: motores, fones e discos rígidos.
+61|Pm|Promécio|[145]||la|dhcp|Traços ínfimos em minérios de urânio.|Todos os seus isótopos são radioativos. Usado em baterias nucleares e tintas luminosas.
+62|Sm|Samário|150,36|1,17|la|rhomb|Monazita e bastnasita.|Ímãs de samário-cobalto resistem a altas temperaturas.
+63|Eu|Európio|151,96|1,2|la|bcc|Monazita e bastnasita.|Fluorescente: produz o vermelho e o azul em telas e as marcas de segurança das notas de euro.
+64|Gd|Gadolínio|157,25|1,20|la|hcp|Monazita e bastnasita.|Usado como contraste em exames de ressonância magnética. Exceção: 4f⁷ 5d¹ 6s².
+65|Tb|Térbio|158,93|1,1|la|hcp|Monazita e bastnasita.|Fósforo verde em telas e lâmpadas; usado em ligas magnetostritivas.
+66|Dy|Disprósio|162,50|1,22|la|hcp|Monazita e bastnasita.|Adicionado a ímãs de neodímio para que resistam ao calor em carros elétricos.
+67|Ho|Hólmio|164,93|1,23|la|hcp|Monazita e bastnasita.|Possui o maior momento magnético entre os elementos; usado em lasers médicos.
+68|Er|Érbio|167,26|1,24|la|hcp|Monazita e bastnasita.|Fibras ópticas dopadas com érbio amplificam sinais da internet.
+69|Tm|Túlio|168,93|1,25|la|hcp|Monazita e bastnasita.|Um dos lantanídeos mais raros; fonte de raios X portátil.
+70|Yb|Itérbio|173,05|1,1|la|fcc|Monazita e bastnasita.|Usado em relógios atômicos ópticos e lasers de fibra.
+71|Lu|Lutécio|174,97|1,27|la|hcp|Monazita e bastnasita.|Lantanídeo mais denso e duro; usado em detectores de PET e em radioterapia.
+72|Hf|Háfnio|178,49|1,3|mt|hcp|Sempre junto ao zircônio no zircão.|Grande absorvedor de nêutrons; usado em barras de controle de reatores e em chips modernos.
+73|Ta|Tântalo|180,95|1,5|mt|bcc|Columbita-tantalita (coltan).|Muito resistente à corrosão; usado em capacitores de celulares e implantes.
+74|W|Tungstênio|183,84|2,36|mt|bcc|Volframita e scheelita.|Maior ponto de fusão entre os metais (3422 °C): filamentos de lâmpadas e ferramentas de corte.
+75|Re|Rênio|186,21|1,9|mt|hcp|Traços em molibdenita.|Um dos elementos mais raros da crosta; usado em superligas de turbinas de avião.
+76|Os|Ósmio|190,23|2,2|mt|hcp|Ligas naturais com irídio e platina.|Elemento mais denso que existe (cerca de 22,6 g/cm³).
+77|Ir|Irídio|192,22|2,20|mt|fcc|Ligas naturais com ósmio e platina.|Extremamente resistente à corrosão. Uma camada rica em irídio marca o impacto do asteroide que extinguiu os dinossauros.
+78|Pt|Platina|195,08|2,28|mt|fcc|Platina nativa.|Metal nobre e excelente catalisador (catalisadores automotivos). Exceção: 5d⁹ 6s¹.
+79|Au|Ouro|196,97|2,54|mt|fcc|Ouro nativo em veios e aluviões.|Metal nobre que não oxida; sua cor amarela vem de efeitos relativísticos nos elétrons. Exceção: 5d¹⁰ 6s¹.
+80|Hg|Mercúrio|200,59|2,00|mt|liq|Cinábrio (HgS).|Único metal líquido a 25 °C. Tóxico; era usado em termômetros e barômetros.
+81|Tl|Tálio|204,38|1,62|mp|hcp|Traços em minérios de sulfetos.|Muito tóxico; já foi usado como veneno de rato.
+82|Pb|Chumbo|207,2|2,33|mp|fcc|Galena (PbS).|Denso e macio; usado em baterias de carro e blindagem contra radiação. Tóxico ao sistema nervoso.
+83|Bi|Bismuto|208,98|2,02|mp|layer|Bismutinita e bismuto nativo.|Quase estável (meia-vida ~2×10¹⁹ anos). Forma cristais em degraus com cores iridescentes.
+84|Po|Polônio|[209]|2,0|mp|sc|Traços em minérios de urânio.|Descoberto por Marie Curie e nomeado em homenagem à Polônia. Único elemento com estrutura cúbica simples.
+85|At|Astato|[210]|2,2|ha|unk|Traços ínfimos, vindos do decaimento do urânio.|Elemento natural mais raro da crosta; nunca se obteve quantidade visível. Sua forma estável é desconhecida (talvez metálica).
+86|Rn|Radônio|[222]|2,2|gn|mono|Gás liberado pelo decaimento do rádio em rochas e solos.|Gás nobre radioativo; acumula-se em porões e é um risco à saúde.
+87|Fr|Frâncio|[223]|0,7|am|bcc|Traços ínfimos em minérios de urânio.|Extremamente radioativo (meia-vida de 22 min). Estrutura CCC prevista, nunca observada.
+88|Ra|Rádio|[226]|0,9|ate|bcc|Minérios de urânio.|Descoberto pelos Curie; brilha no escuro por radioluminescência.
+89|Ac|Actínio|[227]|1,1|ac|fcc|Minérios de urânio.|Dá nome à série dos actinídeos; brilha com luz azulada.
+90|Th|Tório|232,04|1,3|ac|fcc|Monazita e torianita.|Possível combustível nuclear do futuro; meia-vida de 14 bilhões de anos.
+91|Pa|Protactínio|231,04|1,5|ac|tet|Minérios de urânio.|Raro e muito radioativo; pouco usado fora da pesquisa.
+92|U|Urânio|238,03|1,38|ac|orto|Uraninita (pechblenda).|Elemento natural mais pesado em quantidade apreciável. O ²³⁵U é o combustível das usinas nucleares (como Angra).
+93|Np|Netúnio|[237]|1,36|ac|orto|Traços em minérios de urânio.|Primeiro elemento transurânico identificado (1940).
+94|Pu|Plutônio|[244]|1,28|ac|mon|Traços; produzido em reatores.|Usado em armas nucleares e, como ²³⁸Pu, em baterias de sondas espaciais. Sua forma α é monoclínica.
+95|Am|Amerício|[243]|1,13|ac|dhcp|Sintético (reatores).|O ²⁴¹Am é usado em detectores de fumaça.
+96|Cm|Cúrio|[247]|1,28|ac|dhcp|Sintético.|Homenageia Marie e Pierre Curie; fonte de energia em sondas espaciais.
+97|Bk|Berquélio|[247]|1,3|ac|dhcp|Sintético.|Nomeado em homenagem à cidade de Berkeley (EUA).
+98|Cf|Califórnio|[251]|1,3|ac|dhcp|Sintético.|Forte emissor de nêutrons; usado para iniciar reatores e detectar petróleo.
+99|Es|Einstênio|[252]|1,3|ac|fcc|Sintético; descoberto nos resíduos da primeira bomba de hidrogênio.|Homenageia Albert Einstein.
+100|Fm|Férmio|[257]|1,3|ac|unk|Sintético.|Homenageia Enrico Fermi. Nunca produzido em quantidade visível.
+101|Md|Mendelévio|[258]|1,3|ac|unk|Sintético.|Homenageia Dmitri Mendeleev, criador da tabela periódica.
+102|No|Nobélio|[259]|1,3|ac|unk|Sintético.|Homenageia Alfred Nobel.
+103|Lr|Laurêncio|[266]||ac|unk|Sintético.|Homenageia Ernest Lawrence, inventor do cíclotron. Configuração prevista com 7p¹.
+104|Rf|Rutherfórdio|[267]||mt|unk|Sintético (poucos átomos).|Homenageia Ernest Rutherford, descobridor do núcleo atômico.
+105|Db|Dúbnio|[268]||mt|unk|Sintético (poucos átomos).|Nomeado em homenagem a Dubna (Rússia), sede de um grande laboratório nuclear.
+106|Sg|Seabórgio|[269]||mt|unk|Sintético (poucos átomos).|Homenageia Glenn Seaborg, que reorganizou os actinídeos na tabela.
+107|Bh|Bóhrio|[270]||mt|unk|Sintético (poucos átomos).|Homenageia Niels Bohr e seu modelo atômico.
+108|Hs|Hássio|[269]||mt|unk|Sintético (poucos átomos).|Nomeado em homenagem ao estado de Hesse (Alemanha).
+109|Mt|Meitnério|[278]||mt|unk|Sintético (poucos átomos).|Homenageia Lise Meitner, que explicou a fissão nuclear. Propriedades químicas previstas.
+110|Ds|Darmstádio|[281]||mt|unk|Sintético (poucos átomos).|Nomeado em homenagem a Darmstadt (Alemanha). Propriedades previstas.
+111|Rg|Roentgênio|[282]||mt|unk|Sintético (poucos átomos).|Homenageia Wilhelm Röntgen, descobridor dos raios X. Propriedades previstas.
+112|Cn|Copernício|[285]||mt|unk|Sintético (poucos átomos).|Homenageia Nicolau Copérnico. Pode ser volátil, quase como um gás nobre.
+113|Nh|Nihônio|[286]||mp|unk|Sintético (poucos átomos).|Primeiro elemento descoberto no Japão ("Nihon"). Propriedades previstas.
+114|Fl|Fleróvio|[289]||mp|unk|Sintético (poucos átomos).|Homenageia o Laboratório Flerov (Rússia). Propriedades previstas.
+115|Mc|Moscóvio|[290]||mp|unk|Sintético (poucos átomos).|Nomeado em homenagem à região de Moscou. Propriedades previstas.
+116|Lv|Livermório|[293]||mp|unk|Sintético (poucos átomos).|Homenageia o Laboratório Lawrence Livermore (EUA). Propriedades previstas.
+117|Ts|Tenesso|[294]||ha|unk|Sintético (poucos átomos).|Nomeado em homenagem ao Tennessee (EUA). Comportamento químico ainda desconhecido.
+118|Og|Oganessônio|[294]||gn|unk|Sintético (poucos átomos).|Homenageia Yuri Oganessian; elemento mais pesado já produzido. Efeitos relativísticos podem torná-lo sólido.
+`;
+
+const CATS = {
+  am:['Metal alcalino','--am'], ate:['Metal alcalino-terroso','--ate'], mt:['Metal de transição','--mt'],
+  mp:['Outros metais','--mp'], sm:['Semimetal','--sm'], nm:['Não metal','--nm'], ha:['Halogênio','--ha'],
+  gn:['Gás nobre','--gn'], la:['Lantanídeo','--la'], ac:['Actinídeo','--ac']
+};
+const STATES = { gas:['Gasoso','--gas'], liq:['Líquido','--liq'], sol:['Sólido','--sol'], unk:['Desconhecido','--unk'] };
+const GASES = new Set(['H','He','N','O','F','Ne','Cl','Ar','Kr','Xe','Rn']);
+const LIQS = new Set(['Br','Hg']);
+const BOND_ORDER = {H:1,N:3,O:2,F:1,Cl:1,Br:1,I:1};
+
+const STRUCT = {
+  mono:{tag:'monoatômico', name:'Átomos isolados', txt:'Gás nobre: a camada de valência completa faz com que os átomos fiquem isolados, sem formar ligações.'},
+  di:{tag:'molécula', name:'Molécula diatômica', txt:'Dois átomos unidos por ligação covalente formam uma molécula estável.'},
+  diliq:{tag:'líquido', name:'Líquido molecular', txt:'Líquido formado por moléculas diatômicas unidas por forças intermoleculares fracas.'},
+  dicr:{tag:'cristal molec.', name:'Cristal molecular', txt:'Sólido formado por moléculas diatômicas empilhadas em uma rede ortorrômbica.'},
+  p4:{tag:'tetraedro', name:'Molécula tetraédrica P₄', txt:'Quatro átomos nos vértices de um tetraedro, cada um ligado aos outros três.'},
+  s8:{tag:'anel S₈', name:'Anel em coroa S₈', txt:'Oito átomos em um anel dobrado em forma de coroa; os anéis se empilham no cristal rômbico.'},
+  b12:{tag:'icosaedro', name:'Icosaedros B₁₂', txt:'Doze átomos nos vértices de um icosaedro; esses aglomerados se ligam formando o cristal (β-romboédrico).'},
+  graf:{tag:'grafite', name:'Grafite (camadas hexagonais)', txt:'Camadas de hexágonos (grafeno) empilhadas e unidas por forças fracas — por isso o grafite risca o papel.'},
+  diam:{tag:'diamante', name:'Rede tipo diamante', txt:'Cada átomo faz quatro ligações covalentes em arranjo tetraédrico (rede cúbica do diamante).'},
+  bcc:{tag:'metal CCC', name:'Cúbica de corpo centrado (CCC)', txt:'Rede metálica: um átomo em cada vértice do cubo e um no centro. Os elétrons de valência ficam deslocalizados ("mar de elétrons").'},
+  fcc:{tag:'metal CFC', name:'Cúbica de faces centradas (CFC)', txt:'Rede metálica compacta: átomos nos vértices e no centro de cada face do cubo. Metais CFC costumam ser muito maleáveis.'},
+  hcp:{tag:'metal HC', name:'Hexagonal compacta (HC)', txt:'Rede metálica compacta com camadas hexagonais empilhadas na sequência ABAB.'},
+  dhcp:{tag:'metal HC dupla', name:'Hexagonal compacta dupla', txt:'Variante hexagonal compacta com empilhamento ABAC, típica de lantanídeos e actinídeos leves.'},
+  sc:{tag:'metal CS', name:'Cúbica simples (CS)', txt:'Um átomo em cada vértice do cubo. O polônio é o único elemento com essa estrutura nas condições ambiente.'},
+  tet:{tag:'tetragonal', name:'Rede tetragonal', txt:'Rede metálica tetragonal de corpo centrado: como um cubo esticado em uma direção (representação simplificada).'},
+  orto:{tag:'ortorrômbica', name:'Rede ortorrômbica', txt:'Célula com três eixos perpendiculares de tamanhos diferentes (representação simplificada).'},
+  mon:{tag:'monoclínica', name:'Rede monoclínica', txt:'Célula com um eixo inclinado; a forma α do plutônio tem 16 átomos por célula (representação simplificada).'},
+  rhomb:{tag:'romboédrica', name:'Rede romboédrica', txt:'Célula com três eixos iguais e inclinados entre si (representação simplificada).'},
+  helix:{tag:'cadeias', name:'Cadeias helicoidais', txt:'Átomos ligados em longas cadeias em hélice, dispostas lado a lado em um cristal trigonal.'},
+  layer:{tag:'camadas', name:'Camadas onduladas', txt:'Cada átomo se liga a três vizinhos formando camadas onduladas, empilhadas no cristal romboédrico.'},
+  liq:{tag:'líquido', name:'Metal líquido', txt:'Átomos metálicos em movimento desordenado: o mercúrio é líquido a 25 °C.'},
+  cplx:{tag:'cúbica compl.', name:'Cúbica complexa (α-Mn)', txt:'Rede cúbica com 58 átomos por célula; aqui, uma representação simplificada.'},
+  unk:{tag:'?', name:'Forma desconhecida', txt:'Elemento produzido apenas em quantidades ínfimas (às vezes poucos átomos) e com vida curta; sua forma estável nunca foi observada.'}
+};
+
+const EL = RAW.trim().split('\n').map(l=>{
+  const [z,s,n,m,en,c,st,nat,d] = l.split('|');
+  const Z = +z;
+  let state = GASES.has(s)?'gas':LIQS.has(s)?'liq':'sol';
+  if (Z>=100) state='unk';
+  const formula = ['di','diliq','dicr'].includes(st) ? s+'₂' : st==='p4' ? 'P₄' : st==='s8' ? 'S₈' : s;
+  return {Z,s,n,m,en,c,st,nat,d,state,formula};
+});
+
+// ---------- posição na tabela ----------
+function pos(Z){
+  if (Z===1) return [1,1]; if (Z===2) return [18,1];
+  if (Z<=10) return [Z<=4?Z-2:Z+8,2];
+  if (Z<=18) return [Z<=12?Z-10:Z,3];
+  if (Z<=36) return [Z-18,4];
+  if (Z<=54) return [Z-36,5];
+  if (Z<=56) return [Z-54,6];
+  if (Z<=71) return [Z-57+3,9];
+  if (Z<=86) return [Z-68,6];
+  if (Z<=88) return [Z-86,7];
+  if (Z<=103) return [Z-89+3,10];
+  return [Z-100,7];
+}
+function grupoPeriodo(Z){
+  const [c,r]=pos(Z);
+  if (r===9) return ['3 (lantanídeos)',6];
+  if (r===10) return ['3 (actinídeos)',7];
+  return [c,r];
+}
+
+// ---------- distribuição eletrônica ----------
+const ORDER=['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p'];
+const CAP={s:2,p:6,d:10,f:14};
+const EXC={
+ 24:{'4s':1,'3d':5},29:{'4s':1,'3d':10},41:{'5s':1,'4d':4},42:{'5s':1,'4d':5},44:{'5s':1,'4d':7},45:{'5s':1,'4d':8},
+ 46:{'5s':0,'4d':10},47:{'5s':1,'4d':10},57:{'4f':0,'5d':1},58:{'4f':1,'5d':1},64:{'4f':7,'5d':1},78:{'6s':1,'5d':9},
+ 79:{'6s':1,'5d':10},89:{'5f':0,'6d':1},90:{'5f':0,'6d':2},91:{'5f':2,'6d':1},92:{'5f':3,'6d':1},93:{'5f':4,'6d':1},
+ 96:{'5f':7,'6d':1},103:{'6d':0,'7p':1}
+};
+function config(Z){
+  let left=Z; const cfg=[];
+  for(const o of ORDER){ if(left<=0)break; const k=Math.min(CAP[o[1]],left); cfg.push([o,k]); left-=k; }
+  if (EXC[Z]){
+    const map=Object.fromEntries(cfg);
+    for(const [o,k] of Object.entries(EXC[Z])) map[o]=k;
+    return ORDER.filter(o=>map[o]!==undefined && map[o]>0).map(o=>[o,map[o]]);
+  }
+  return cfg;
+}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup=n=>String(n).split('').map(d=>SUP[d]).join('');
+const L_ORDER='spdf';
+const geoSort=c=>[...c].sort((a,b)=>a[0][0]-b[0][0] || L_ORDER.indexOf(a[0][1])-L_ORDER.indexOf(b[0][1]));
+const NOBLES=[[2,'He'],[10,'Ne'],[18,'Ar'],[36,'Kr'],[54,'Xe'],[86,'Rn']];
+function fmt(c,hl){ return c.map(([o,k],i)=>{ const t=o+sup(k); return hl&&i===c.length-1?`<span class="hl">${t}</span>`:t; }).join(' '); }
+
+// ---------- montar tabela ----------
+const tab=document.getElementById('tabela');
+EL.forEach(e=>{
+  const [col,row]=pos(e.Z);
+  const d=document.createElement('div');
+  d.className='el'; d.tabIndex=0; d.dataset.z=e.Z; d.dataset.c=e.c;
+  d.style.gridColumn=col; d.style.gridRow=row;
+  d.style.setProperty('--c',`var(${CATS[e.c][1]})`);
+  d.style.setProperty('--st',`var(${STATES[e.state][1]})`);
+  d.title=`${e.n} (${e.s})`;
+  d.innerHTML=`<span class="z">${e.Z}</span><span class="s">${e.s}</span><span class="f">${e.formula}</span><span class="n">${e.n}</span><span class="t">${STRUCT[e.st].tag}</span>`;
+  d.onclick=()=>abrir(e.Z);
+  d.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();abrir(e.Z);} };
+  tab.appendChild(d);
+});
+[['57–71',6],['89–103',7]].forEach(([t,r])=>{const p=document.createElement('div');p.className='ph';p.style.gridColumn=3;p.style.gridRow=r;p.textContent=t;tab.appendChild(p);});
+
+// legenda
+const leg=document.getElementById('legenda');
+const active=new Set(Object.keys(CATS));
+Object.entries(CATS).forEach(([k,[n,v]])=>{
+  const s=document.createElement('span'); s.className='lcat'; s.innerHTML=`<i style="background:var(${v})"></i>${n}`;
+  s.onclick=()=>{ if(active.size===Object.keys(CATS).length){active.clear();active.add(k);} else if(active.has(k)){active.delete(k); if(!active.size)Object.keys(CATS).forEach(x=>active.add(x));} else active.add(k);
+    leg.querySelectorAll('.lcat').forEach((el,i)=>el.classList.toggle('dim',!active.has(Object.keys(CATS)[i]))); filtrar(); };
+  leg.appendChild(s);
+});
+Object.values(STATES).forEach(([n,v])=>{ const s=document.createElement('span'); s.className='lstate'; s.innerHTML=`<i style="background:var(${v})"></i>${n} (25 °C)`; leg.appendChild(s); });
+
+const busca=document.getElementById('busca');
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function filtrar(){
+  const q=norm(busca.value.trim());
+  document.querySelectorAll('.el').forEach(d=>{
+    const e=EL[d.dataset.z-1];
+    const okQ=!q || norm(e.n).includes(q) || e.s.toLowerCase()===q || String(e.Z)===q;
+    const okC=document.body.classList.contains('stable') || active.has(e.c);
+    d.classList.toggle('faded',!(okQ&&okC));
+  });
+}
+busca.oninput=filtrar;
+document.getElementById('modo').onclick=function(){
+  const on=document.body.classList.toggle('stable');
+  this.classList.toggle('on',on); this.setAttribute('aria-pressed',on);
+  this.textContent=on?'⚛ Tabela tradicional':'⚛ Formas estáveis';
+  filtrar();
+};
+
+// ---------- painel ----------
+const ov=document.getElementById('ov');
+function abrir(Z){
+  const e=EL[Z-1];
+  const cor=getComputedStyle(document.documentElement).getPropertyValue(CATS[e.c][1]).trim();
+  document.getElementById('card').style.setProperty('--c',cor);
+  const [g,p]=grupoPeriodo(Z);
+  const S=STRUCT[e.st];
+  document.getElementById('cab').innerHTML=`
+    <div class="big"><span>${Z}</span><b>${e.s}</b><span>${e.m}</span></div>
+    <div><h2>${e.n}</h2><div class="chips">
+      <span class="chip">${CATS[e.c][0]}</span>
+      <span class="chip">Massa: <b>${e.m} u</b></span>
+      <span class="chip">Grupo <b>${g}</b> · Período <b>${p}</b></span>
+      <span class="chip">Estado (25 °C): <b>${STATES[e.state][0]}</b></span>
+      <span class="chip">Eletronegatividade: <b>${e.en||'—'}</b></span>
+    </div></div>`;
+  document.getElementById('fform').textContent=e.formula+(e.st==='graf'?' (grafite)':'')+' — '+S.name;
+  document.getElementById('fdesc').textContent=S.txt;
+  document.getElementById('fnat').textContent=e.nat;
+  document.getElementById('sobre').textContent=e.d;
+
+  // configuração
+  const c=config(Z);
+  document.getElementById('cpau').innerHTML=fmt(c,true);
+  const g2=geoSort(c);
+  document.getElementById('cgeo').innerHTML=fmt(g2,false);
+  const ng=[...NOBLES].reverse().find(([nz])=>nz<Z);
+  let rest=g2;
+  if (ng){
+    const core=Object.fromEntries(config(ng[0]));
+    rest=g2.filter(([o,k])=>!(core[o]===k));
+    document.getElementById('cgn').innerHTML=`[${ng[1]}] `+fmt(rest,false);
+  } else document.getElementById('cgn').innerHTML=fmt(g2,false);
+  const shells=[];
+  c.forEach(([o,k])=>{shells[+o[0]-1]=(shells[+o[0]-1]||0)+k;});
+  const LET='KLMNOPQ';
+  document.getElementById('cam').innerHTML=shells.map((k,i)=>`<div>${LET[i]}<b>${k||0}</b></div>`).join('');
+  const val=shells.length;
+  let note=`Camada de valência: <b>${LET[val-1]}</b> (n = ${val}) com <b>${shells[val-1]}</b> elétron(s). Subnível mais energético: <b>${c[c.length-1][0]}${sup(c[c.length-1][1])}</b>.`;
+  if (EXC[Z]) note+=`<div class="note">⚠ Exceção ao diagrama de Linus Pauling: a configuração real difere da prevista pela ordem de preenchimento (subníveis semicheios ou cheios são mais estáveis).</div>`;
+  if (Z>=100) note+=`<div class="note">Configuração prevista teoricamente (não confirmada experimentalmente).</div>`;
+  document.getElementById('cnote').innerHTML=`<div class="muted">${note}</div>`;
+
+  desenharBohr(shells,e.s,cor);
+  document.getElementById('orbs').innerHTML=rest.map(([o,k])=>{
+    const m=CAP[o[1]]/2; const box=Array(m).fill('');
+    for(let i=0;i<k;i++){ box[i%m]+= i<m?'↑':'↓'; }
+    return `<div class="orb"><div class="bx">${box.map(b=>`<span>${b}</span>`).join('')}</div><small>${o}${sup(k)}</small></div>`;
+  }).join('');
+
+  ov.classList.add('open');
+  document.body.style.overflow='hidden';
+  iniciarMol(e,cor);
+}
+function fechar(){ ov.classList.remove('open'); document.body.style.overflow=''; pararMol(); }
+document.getElementById('fechar').onclick=fechar;
+ov.onclick=ev=>{ if(ev.target===ov) fechar(); };
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') fechar(); });
+
+// ---------- modelo de Bohr ----------
+function desenharBohr(shells,sym,cor){
+  const svg=document.getElementById('bohr'); const n=shells.length;
+  const r0=26, step=(118-r0)/Math.max(n,1);
+  let h=`<circle cx="130" cy="130" r="20" fill="${cor}" opacity=".9"/><text x="130" y="135" text-anchor="middle" font-size="14" font-weight="700" fill="#111">${sym}</text>`;
+  shells.forEach((k,i)=>{
+    const r=r0+step*(i+1);
+    h+=`<circle cx="130" cy="130" r="${r}" fill="none" stroke="#3a4356" stroke-width="1"/>`;
+    let dots='';
+    for(let j=0;j<k;j++){ const a=2*Math.PI*j/k; dots+=`<circle cx="${130+r*Math.cos(a)}" cy="${130+r*Math.sin(a)}" r="${k>18?2.2:3}" fill="#8ec5ff"/>`; }
+    h+=`<g class="ring" style="animation-duration:${8+i*4}s;${i%2?'animation-direction:reverse':''}">${dots}</g>`;
+  });
+  svg.innerHTML=h;
+}
+
+// ---------- geometria 3D das formas estáveis ----------
+function rng(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }; }
+function geom(code,Z){
+  const A=[], B=[], C=[]; // átomos, ligações (índices), arestas da célula (pontos)
+  const add=(x,y,z)=>A.push([x,y,z])-1;
+  const box=(a,b,c,o=[0,0,0])=>{ // arestas de paralelepípedo
+    const P=(i,j,k)=>[o[0]+i*a[0]+j*b[0]+k*c[0],o[1]+i*a[1]+j*b[1]+k*c[1],o[2]+i*a[2]+j*b[2]+k*c[2]];
+    const e=[[0,0,0,1,0,0],[0,1,0,1,1,0],[0,0,1,1,0,1],[0,1,1,1,1,1],[0,0,0,0,1,0],[1,0,0,1,1,0],[0,0,1,0,1,1],[1,0,1,1,1,1],[0,0,0,0,0,1],[1,0,0,1,0,1],[0,1,0,0,1,1],[1,1,0,1,1,1]];
+    e.forEach(q=>C.push([P(q[0],q[1],q[2]),P(q[3],q[4],q[5])]));
+    return P;
+  };
+  const corners=P=>{ for(const i of[0,1])for(const j of[0,1])for(const k of[0,1]) add(...P(i,j,k)); };
+  const bondByDist=(d,tol=.08)=>{ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){ const dd=Math.hypot(A[i][0]-A[j][0],A[i][1]-A[j][1],A[i][2]-A[j][2]); if(Math.abs(dd-d)<tol) B.push([i,j]); } };
+  const hexLayer=(z,typeOrder,R)=>{ // camada hexagonal com centro
+    add(0,0,z); for(let k=0;k<6;k++){ const a=k*Math.PI/3; add(R*Math.cos(a),R*Math.sin(a),z); }
+    for(let k=0;k<6;k++){ const a=k*Math.PI/3, b=(k+1)*Math.PI/3; C.push([[R*Math.cos(a),R*Math.sin(a),z],[R*Math.cos(b),R*Math.sin(b),z]]); }
+  };
+  const tri=(z,off)=>{ for(let k=0;k<3;k++){ const a=off+k*2*Math.PI/3; add(Math.cos(a)/Math.sqrt(3),Math.sin(a)/Math.sqrt(3),z);} };
+  const molecule=(cx,cy,cz,dx,dy,dz,h=.55)=>{ const n=Math.hypot(dx,dy,dz); const i=add(cx-dx/n*h,cy-dy/n*h,cz-dz/n*h), j=add(cx+dx/n*h,cy+dy/n*h,cz+dz/n*h); B.push([i,j]); };
+  switch(code){
+    case 'mono': case 'unk': add(0,0,0); break;
+    case 'di': molecule(0,0,0,1,0,0); break;
+    case 'diliq': { const r=rng(Z*7+3); const cs=[]; while(cs.length<7){ const p=[(r()-.5)*3.4,(r()-.5)*3.4,(r()-.5)*3.4]; if(Math.hypot(...p)<1.8 && cs.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>1.45)) cs.push(p);} cs.forEach(p=>molecule(...p,r()-.5,r()-.5,r()-.5,.5)); break; }
+    case 'dicr': { for(const i of[0,1])for(const j of[0,1])for(const k of[0,1]) molecule(i*1.6-.8,j*1.6-.8,k*2-1,(i+j+k)%2?1:-1,1,.3,.5); box([3.2,0,0],[0,3.2,0],[0,0,4],[-1.6,-1.6,-2]); break; }
+    case 'p4': { [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].forEach(p=>add(...p)); for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)B.push([i,j]); break; }
+    case 's8': { for(let k=0;k<8;k++){ const a=k*Math.PI/4; add(Math.cos(a),Math.sin(a),k%2?.38:-.38);} for(let k=0;k<8;k++)B.push([k,(k+1)%8]); break; }
+    case 'b12': { const f=(1+Math.sqrt(5))/2; for(const s1 of[-1,1])for(const s2 of[-1,1]){ add(0,s1,s2*f); add(s1,s2*f,0); add(s2*f,0,s1);} bondByDist(2,.05); break; }
+    case 'graf': { const s3=Math.sqrt(3); [[0,0],[0,2.1]].forEach(([shift,z],L)=>{ const st=A.length;
+        for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){ const x=i*s3+j*s3/2, y=j*1.5; [[0,0],[0,1]].forEach(([bx,by])=>{ const X=x+bx, Y=y+by+(L?1:0); if(Math.hypot(X,Y-.5)<2.9) add(X,Y,z); }); }
+        for(let a=st;a<A.length;a++)for(let b=a+1;b<A.length;b++){ if(Math.abs(Math.hypot(A[a][0]-A[b][0],A[a][1]-A[b][1])-1)<.05) B.push([a,b]); } }); break; }
+    case 'layer': { const s3=Math.sqrt(3); [0,2.3].forEach((z,L)=>{ const st=A.length;
+        for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){ const x=i*s3+j*s3/2, y=j*1.5; [[0,0,-.35],[0,1,.35]].forEach(([bx,by,bz])=>{ const X=x+bx+(L?s3/2:0), Y=y+by+(L?.5:0); if(Math.hypot(X,Y-.5)<2.6) add(X,Y,z+bz); }); }
+        for(let a=st;a<A.length;a++)for(let b=a+1;b<A.length;b++){ if(Math.abs(Math.hypot(A[a][0]-A[b][0],A[a][1]-A[b][1])-1)<.05) B.push([a,b]); } }); break; }
+    case 'helix': { [[0,0],[1.7,0],[.85,1.47]].forEach(([cx,cy])=>{ const st=A.length; for(let k=0;k<10;k++){ const a=k*2*Math.PI/3; add(cx+.55*Math.cos(a),cy+.55*Math.sin(a),k*.5-2.25);} for(let k=0;k<9;k++)B.push([st+k,st+k+1]); }); break; }
+    case 'diam': { const P=box([1,0,0],[0,1,0],[0,0,1]); corners(P); [[.5,.5,0],[.5,.5,1],[.5,0,.5],[.5,1,.5],[0,.5,.5],[1,.5,.5]].forEach(p=>add(...p)); [[.25,.25,.25],[.75,.75,.25],[.75,.25,.75],[.25,.75,.75]].forEach(p=>add(...p)); bondByDist(Math.sqrt(3)/4,.02); break; }
+    case 'sc': { corners(box([1,0,0],[0,1,0],[0,0,1])); break; }
+    case 'bcc': case 'cplx': { const P=box([1,0,0],[0,1,0],[0,0,1]); corners(P); add(.5,.5,.5); if(code==='cplx'){ for(const i of[.25,.75])for(const j of[.25,.75])for(const k of[.25,.75]) add(i+(j-.5)*.15,j,k);} break; }
+    case 'fcc': { const P=box([1,0,0],[0,1,0],[0,0,1]); corners(P); [[.5,.5,0],[.5,.5,1],[.5,0,.5],[.5,1,.5],[0,.5,.5],[1,.5,.5]].forEach(p=>add(...p)); break; }
+    case 'tet': { const P=box([1,0,0],[0,1,0],[0,0,1.45]); corners(P); add(.5,.5,.725); break; }
+    case 'orto': { const P=box([1.3,0,0],[0,1,0],[0,0,.85]); corners(P); add(.65,.5,0); add(.65,.5,.85); add(.65,0,.425); add(.65,1,.425); break; }
+    case 'mon': { const P=box([1.2,0,0],[0,1,0],[.45,0,.9]); corners(P); add(.825,.5,.45); add(.6,.25,.2); add(1.05,.75,.7); break; }
+    case 'rhomb': { const al=70*Math.PI/180, ca=Math.cos(al), sa=Math.sin(al); const c2=(ca-ca*ca)/sa; const v3=[ca,c2,Math.sqrt(1-ca*ca-c2*c2)];
+        const P=box([1,0,0],[ca,sa,0],v3); corners(P); add(...P(.5,.5,.5)); break; }
+    case 'hcp': { const c=1.633; hexLayer(0,0,1); hexLayer(c,0,1); tri(c/2,Math.PI/6); for(let k=0;k<6;k++){const a=k*Math.PI/3; C.push([[Math.cos(a),Math.sin(a),0],[Math.cos(a),Math.sin(a),c]]);} break; }
+    case 'dhcp': { const c=1.633*2; hexLayer(0,0,1); hexLayer(c/2,0,1); hexLayer(c,0,1); tri(c/4,Math.PI/6); tri(3*c/4,Math.PI/2); for(let k=0;k<6;k++){const a=k*Math.PI/3; C.push([[Math.cos(a),Math.sin(a),0],[Math.cos(a),Math.sin(a),c]]);} break; }
+    case 'liq': { const r=rng(97); while(A.length<18){ const p=[(r()-.5)*3.6,(r()-.5)*3.6,(r()-.5)*3.6]; if(Math.hypot(...p)<1.8 && A.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>.9)) A.push(p);} break; }
+  }
+  // centraliza e normaliza
+  const pts=A.concat(C.flat());
+  const cen=[0,1,2].map(i=>pts.reduce((s,p)=>s+p[i],0)/pts.length);
+  const sh=p=>[p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]];
+  const A2=A.map(sh), C2=C.map(([p,q])=>[sh(p),sh(q)]);
+  const R=Math.max(.6,...A2.concat(C2.flat()).map(p=>Math.hypot(...p)));
+  const sc=p=>p.map(v=>v/R);
+  return {A:A2.map(sc),B,C:C2.map(([p,q])=>[sc(p),sc(q)]),R};
+}
+const RAD={mono:.42,unk:.42,di:.34,diliq:.13,dicr:.1,p4:.22,s8:.17,b12:.13,graf:.08,layer:.09,helix:.1,diam:.09,sc:.14,bcc:.14,cplx:.1,fcc:.12,tet:.13,orto:.11,mon:.11,rhomb:.13,hcp:.12,dhcp:.09,liq:.15};
+
+let anim=null, rot={x:-.45,y:.6}, drag=null;
+const cv=document.getElementById('mol'), ctx=cv.getContext('2d');
+function iniciarMol(e,cor){
+  pararMol();
+  const G=geom(e.st,e.Z), r0=RAD[e.st]||.12, order=BOND_ORDER[e.s]||1;
+  const jit=G.A.map((_,i)=>[Math.random()*6,Math.random()*6,Math.random()*6]);
+  rot={x:-.45,y:.6};
+  const draw=t=>{
+    const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+    if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    if(!drag) rot.y+=.006;
+    const S=Math.min(W,H)*.36, cx=W/2, cy=H/2;
+    const cyR=Math.cos(rot.y), syR=Math.sin(rot.y), cxR=Math.cos(rot.x), sxR=Math.sin(rot.x);
+    const proj=p=>{ let [x,y,z]=p; let X=x*cyR+z*syR, Z=-x*syR+z*cyR; let Y=y*cxR-Z*sxR; Z=y*sxR+Z*cxR; const f=3/(3+Z); return [cx+X*S*f, cy-Y*S*f, Z, f]; };
+    const liquid=['liq','diliq'].includes(e.st);
+    const A=G.A.map((p,i)=> liquid ? proj([p[0]+.04*Math.sin(t/400+jit[i][0]),p[1]+.04*Math.sin(t/430+jit[i][1]),p[2]+.04*Math.sin(t/470+jit[i][2])]) : proj(p));
+    // célula
+    ctx.strokeStyle='rgba(150,165,190,.35)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    G.C.forEach(([p,q])=>{ const a=proj(p), b=proj(q); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); });
+    ctx.setLineDash([]);
+    const items=[];
+    G.B.forEach(([i,j])=>items.push({z:(A[i][2]+A[j][2])/2+.001,f:()=>{
+      const a=A[i], b=A[j], dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L;
+      const wBase=Math.max(2,r0*S*.32*a[3]); const n=G.B.length===1?order:1; const gap=wBase*1.6;
+      ctx.strokeStyle='#cfd6e4'; ctx.lineCap='round';
+      for(let k=0;k<n;k++){ const o=(k-(n-1)/2)*gap; ctx.lineWidth=n>1?wBase*.75:wBase; ctx.beginPath(); ctx.moveTo(a[0]+nx*o,a[1]+ny*o); ctx.lineTo(b[0]+nx*o,b[1]+ny*o); ctx.stroke(); }
+    }}));
+    A.forEach(a=>items.push({z:a[2],f:()=>{
+      const r=r0*S*a[3]; const g=ctx.createRadialGradient(a[0]-r*.35,a[1]-r*.35,r*.1,a[0],a[1],r);
+      g.addColorStop(0,'#ffffff'); g.addColorStop(.25,cor); g.addColorStop(1,shade(cor,-.55));
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a[0],a[1],r,0,Math.PI*2); ctx.fill();
+      if(e.st==='unk'){ ctx.fillStyle='#111'; ctx.font=`700 ${r}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('?',a[0],a[1]+2); }
+      else if(r>26){ ctx.fillStyle='rgba(0,0,0,.65)'; ctx.font=`700 ${r*.5}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e.s,a[0],a[1]); }
+    }}));
+    items.sort((p,q)=>q.z-p.z).forEach(it=>it.f());
+    ctx.fillStyle='rgba(180,190,210,.7)'; ctx.font='12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillText('arraste para girar',10,H-10);
+    anim=requestAnimationFrame(draw);
+  };
+  anim=requestAnimationFrame(draw);
+}
+function pararMol(){ if(anim) cancelAnimationFrame(anim); anim=null; }
+function shade(hex,p){ const n=parseInt(hex.replace('#',''),16); let r=n>>16,g=(n>>8)&255,b=n&255; const f=v=>Math.round(p<0?v*(1+p):v+(255-v)*p); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+cv.addEventListener('pointerdown',ev=>{ drag={x:ev.clientX,y:ev.clientY}; cv.setPointerCapture(ev.pointerId); cv.style.cursor='grabbing'; });
+cv.addEventListener('pointermove',ev=>{ if(!drag)return; rot.y+=(ev.clientX-drag.x)*.01; rot.x+=(ev.clientY-drag.y)*.01; rot.x=Math.max(-1.5,Math.min(1.5,rot.x)); drag={x:ev.clientX,y:ev.clientY}; });
+const solta=()=>{ drag=null; cv.style.cursor='grab'; };
+cv.addEventListener('pointerup',solta); cv.addEventListener('pointercancel',solta);
+</script>
+</body>
+</html>
