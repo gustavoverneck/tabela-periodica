@@ -478,7 +478,7 @@ function propriedades(e){
   rows.push(['1ª energia de ionização', X.ie!=null?fmtN(X.ie,1)+' kJ/mol':'—']);
   rows.push(['Afinidade eletrônica', X.ea!=null?fmtN(X.ea,1)+' kJ/mol':'—']);
   const ano = X.yr ? String(X.yr) : (X.anc ? 'Antiguidade' : '—');
-  rows.push(['Descoberta', ano + (X.by && X.by!==ano && !/^Antig/.test(X.by)?` — ${X.by}`:(X.by && ano==='Antiguidade' && X.by!=='Antiguidade'?` (${X.by})`:''))]);
+  rows.push(['Descoberta', X.by ? `${ano} — ${X.by}` : ano]);
   $('props').innerHTML=`<dl class="props">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`+
     (e.Z>=85?'<div class="note">Para elementos muito radioativos e raros, parte desses valores são estimativas teóricas.</div>':'');
 }
@@ -498,21 +498,23 @@ function espectro(e){
   const dpr=window.devicePixelRatio||1, W=cv.clientWidth||400, H=90;
   cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#05060a'; ctx.fillRect(0,0,W,H);
-  const x=w=>(w-380)/(780-380)*W;
-  // faixa de referência (espectro contínuo)
-  for(let w=380;w<=780;w+=1){ ctx.fillStyle=wl2rgb(w); ctx.globalAlpha=.9; ctx.fillRect(x(w),H-16,W/400+1,8); }
+  const W0=380, W1=800, x=w=>(w-W0)/(W1-W0)*W;
+  for(let w=W0;w<=W1;w+=1){ ctx.fillStyle=wl2rgb(w); ctx.globalAlpha=.9; ctx.fillRect(x(w),H-16,W/(W1-W0)+1,8); }
   ctx.globalAlpha=1;
-  const lines=(window.SPEC||{})[e.s];
-  if (lines && lines.length){
-    lines.forEach(w=>{ const c=wl2rgb(w); ctx.shadowColor=c; ctx.shadowBlur=8; ctx.fillStyle=c; ctx.fillRect(x(w)-1.2,4,2.4,H-26); });
-    ctx.shadowBlur=0;
-    $('specNote').innerHTML=`Principais linhas visíveis (nm): ${lines.map(w=>fmtN(w,1)).join(' · ')}. Cada elemento tem um "código de barras" de luz próprio, explicado pelos saltos quânticos dos elétrons entre níveis de energia (ΔE = h·f).`;
+  const sp=(window.SPEC||{})[e.s];
+  if (sp && sp.l.length){
+    sp.l.forEach(([w,rel])=>{ const c=wl2rgb(w), a=0.22+0.78*Math.sqrt(rel); ctx.globalAlpha=a; ctx.shadowColor=c; ctx.shadowBlur=4+8*rel; ctx.fillStyle=c; const lw=1.2+2*rel; ctx.fillRect(x(w)-lw/2,4,lw,H-26); });
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+    const ord=[...sp.l].sort((a,b)=>b[1]-a[1]); const fortes=ord.filter((l,i)=>i<2||l[1]>=0.1).slice(0,6).sort((a,b)=>a[0]-b[0]);
+    $('specNote').innerHTML=`Linhas mais intensas (nm): <b>${fortes.map(([w])=>fmtN(w,1)).join(' · ')}</b>. O brilho de cada linha indica sua intensidade relativa. `+
+      (sp.ion?`<span class="note">Este elemento quase não tem linhas visíveis no átomo neutro; o espectro inclui linhas do íon ${e.s}⁺ (observadas em descargas elétricas).</span> `:'')+
+      `Cada elemento tem um "código de barras" de luz próprio, explicado pelos saltos dos elétrons entre níveis de energia (ΔE = h·f). <span class="muted small">Fonte: NIST Handbook of Basic Atomic Spectroscopic Data.</span>`;
   } else {
-    ctx.fillStyle='#9aa4b5'; ctx.font='13px system-ui'; ctx.textAlign='center'; ctx.fillText('Espectro não incluído para este elemento',W/2,H/2-6);
-    $('specNote').textContent='Os espectros foram incluídos para os elementos mais usados em aulas e testes de chama (H, He, Na, Ne, Hg, Ca, Sr, Cu…).';
+    ctx.fillStyle='#9aa4b5'; ctx.font='13px system-ui'; ctx.textAlign='center'; ctx.fillText('Sem linhas visíveis catalogadas',W/2,H/2-6);
+    $('specNote').textContent= e.Z>=93 ? 'Elemento sintético: não há espectro de referência na base de linhas fortes do NIST.' : 'As linhas fortes deste elemento ficam fora da faixa visível (ultravioleta ou infravermelho) ou não constam na base do NIST.';
   }
   ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font='10px system-ui'; ctx.textAlign='center';
-  [400,500,600,700].forEach(w=>ctx.fillText(w+' nm',x(w),H-1));
+  [400,500,600,700,800].forEach(w=>ctx.fillText(w+' nm',Math.min(x(w),W-18),H-1));
 }
 
 // ---------- isótopos ----------
