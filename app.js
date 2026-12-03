@@ -192,6 +192,7 @@ const bySym = Object.fromEntries(EL.map(e=>[e.s.toLowerCase(),e]));
 
 // ---------- utilidades ----------
 const $ = id=>document.getElementById(id);
+const ic = n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const fmtN = (v,dec=1)=> v==null||isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR',{maximumFractionDigits:dec});
 const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
 const sup=n=>String(n).split('').map(d=>SUP[d]??'').join('');
@@ -266,6 +267,7 @@ EL.forEach(e=>{
   d.title=`${e.n} (${e.s})`;
   d.innerHTML=`<span class="z">${e.Z}</span><span class="s">${e.s}</span><span class="f">${e.formula}</span><span class="n">${e.n}</span><span class="t">${STRUCT[e.st].tag}</span><span class="v"></span>`;
   d.onclick=()=>abrir(e.Z);
+  d.onmouseenter=d.onfocus=()=>preview(e);
   d.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();abrir(e.Z);} };
   e.tile=d;
   tab.appendChild(d);
@@ -344,7 +346,7 @@ function aplicarCor(){
   else leg.querySelectorAll('.lstate .stl').forEach((s,i)=>s.textContent=Object.values(STATES)[i][0]+(document.body.classList.contains('stable')?' (25 °C)':''));
   filtrar();
 }
-$('cor').onchange=ev=>{ modoCor=ev.target.value; aplicarCor(); };
+$('cor').onchange=ev=>{ if(modo==='trend'){ modoCor=ev.target.value; aplicarCor(); if(prevEl) preview(prevEl); } store.set('prop',ev.target.value); };
 
 // ---------- estado × temperatura ----------
 function estadoEm(e,T){
@@ -368,23 +370,85 @@ function aplicarTemp(){
 $('temp').oninput=aplicarTemp;
 document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>{ $('temp').value=b.dataset.t; aplicarTemp(); });
 
-// ---------- botões de modo ----------
-$('modo').onclick=function(){
-  const on=document.body.classList.toggle('stable');
-  this.classList.toggle('on',on); this.setAttribute('aria-pressed',on);
-  this.textContent=on?'⚛ Tabela tradicional':'⚛ Formas estáveis';
-  $('cor').disabled=on;
-  if(on){ $('tempbar').hidden=true; $('escala').hidden=true; } else aplicarCor();
-  leg.querySelectorAll('.lstate .stl').forEach((s,i)=>s.textContent=Object.values(STATES)[i][0]+(on?' (25 °C)':''));
-  filtrar();
-};
+// ---------- modos (abas) ----------
+let modo='cat';
+const LBL25=on=>leg.querySelectorAll('.lstate .stl').forEach((x,i)=>x.textContent=Object.values(STATES)[i][0]+(on?' (25 °C)':''));
+function setModo(m){
+  modo=m;
+  document.querySelectorAll('.seg button').forEach(b=>{ b.classList.toggle('on',b.dataset.m===m); b.setAttribute('aria-selected',b.dataset.m===m); });
+  $('propWrap').hidden = m!=='trend';
+  const st=m==='stable';
+  document.body.classList.toggle('stable',st);
+  if(st){ document.body.classList.remove('trend','temp'); $('tempbar').hidden=true; $('escala').hidden=true; LBL25(true); filtrar(); }
+  else { modoCor = m==='trend' ? $('cor').value : (m==='temp'?'temp':'cat'); aplicarCor(); }
+  store.set('modo',m);
+  if(prevEl) preview(prevEl);
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setModo(b.dataset.m));
+
+// ---------- tema claro/escuro ----------
+function setTema(light){
+  document.documentElement.classList.toggle('light',light);
+  $('tema').innerHTML = light ? ic('moon')+' Escuro' : ic('sun')+' Claro';
+  $('bbTema').innerHTML = (light ? ic('moon') : ic('sun'))+'Tema';
+  const mt=document.querySelector('meta[name=theme-color]'); if(mt) mt.content = light ? '#f6f1e7' : '#0b1020';
+  store.set('tema', light?'claro':'escuro');
+  if(atual){ const z=atual.Z, t=fichaTab; abrir(z,true); setTab(t); }
+  if(prevEl) preview(prevEl);
+}
+$('tema').onclick=()=>setTema(!document.documentElement.classList.contains('light'));
+
+// ---------- zoom da tabela ----------
+const ZOOMS=[560,700,880,1040,1200,1400];
+let zi = +(store.get('zoom') ?? (innerWidth<760?1:2));
+function setZoom(i){ zi=Math.max(0,Math.min(ZOOMS.length-1,i)); document.documentElement.style.setProperty('--tmin',ZOOMS[zi]+'px'); store.set('zoom',zi); }
+$('zmenos').onclick=()=>setZoom(zi-1); $('zmais').onclick=()=>setZoom(zi+1);
+setZoom(zi);
+
+// ---------- barra inferior (celular) ----------
+const sheet=on=>{ document.body.classList.toggle('sheet-open',on); $('bbView').classList.toggle('on',on); };
+$('bbView').onclick=()=>sheet(!document.body.classList.contains('sheet-open'));
+$('sheetBg').onclick=()=>sheet(false);
+$('bbBusca').onclick=()=>{ sheet(false); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>busca.focus(),250); };
+$('bbQuiz').onclick=()=>{ sheet(false); abrirQuiz(); };
+$('bbTema').onclick=()=>$('tema').onclick();
+
+// ---------- prévia no espaço vazio ----------
+let prevEl=null;
+function preview(e){
+  prevEl=e;
+  const pv=$('preview'); const cor=`var(${CATS[e.c][1]})`;
+  pv.style.setProperty('--pc', document.body.classList.contains('stable') ? `var(${STATES[e.state][1]})` : cor);
+  let extra;
+  if (modo==='trend' && TR[modoCor]){ const v=TR[modoCor].get(e); extra=`${$('cor').selectedOptions[0].text}: <b>${v==null?'—':TR[modoCor].f(v)} ${TR[modoCor].u.split(' (')[0]}</b>`; }
+  else if (modo==='temp'){ const s=estadoEm(e,+$('temp').value); extra=`A ${fmtN(+$('temp').value,0)} °C: <b>${SL[s]}</b>`; }
+  else extra=`Forma estável: <b>${e.formula}</b> — ${STRUCT[e.st].name.toLowerCase()}`;
+  pv.innerHTML=`<div class="pv-big"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></div>
+    <div class="pv-info"><div class="pv-name">${e.n}</div><div class="pv-cat">${CATS[e.c][0]} · ${STATES[e.state][0].toLowerCase()} a 25 °C</div>
+    <div class="pv-cfg">${nobleCfg(e.Z).txt}</div><div class="pv-extra">${extra}</div></div>`;
+}
+function previewInicial(){
+  $('preview').style.setProperty('--pc','var(--accent)');
+  $('preview').innerHTML=`<div class="pv-hint"><span class="pv-desk"><b>Passe o mouse sobre um elemento</b><br>para ver a prévia aqui. Clique para abrir a ficha com a forma em 3D, a distribuição eletrônica, o espectro e os isótopos.</span><span class="pv-mob"><b>Toque em um elemento</b><br>para abrir a ficha completa.</span></div>`;
+}
+previewInicial();
+
 function setProj(on){ document.body.classList.toggle('proj',on); $('proj').classList.toggle('on',on); $('proj').setAttribute('aria-pressed',on); store.set('proj',on?'1':'0'); }
 $('proj').onclick=()=>setProj(!document.body.classList.contains('proj'));
 if (store.get('proj')==='1') setProj(true);
 
 // ---------- painel do elemento ----------
 const ov=$('ov');
-let atual=null;
+let atual=null, fichaTab='estrutura';
+const largo=()=>matchMedia('(min-width:1100px)').matches;
+function setTab(t){
+  fichaTab=t;
+  document.querySelectorAll('#ftabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-selected',b.dataset.tab===t); });
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);
+  if(t==='props' && atual) espectro(atual);
+  if(t!=='eletrons') pauParar();
+}
+document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function abrir(Z, semHash){
   const e=EL[Z-1]; atual=e;
   const cor=cssVar(CATS[e.c][1]);
@@ -392,7 +456,7 @@ function abrir(Z, semHash){
   const [g,p]=grupoPeriodo(Z);
   $('cab').innerHTML=`
     <div class="big"><span>${Z}</span><b>${e.s}</b><span>${e.m}</span></div>
-    <div><h2 id="nomeEl">${e.n} <button class="share" id="shareBtn">🔗 Compartilhar</button></h2><div class="chips">
+    <div><h2 id="nomeEl">${e.n} <button class="share" id="shareBtn">${ic('share')} Compartilhar</button></h2><div class="chips">
       <span class="chip">${CATS[e.c][0]}</span>
       <span class="chip">Massa: <b>${e.m} u</b></span>
       <span class="chip">Grupo <b>${g}</b> · Período <b>${p}</b></span>
@@ -424,7 +488,7 @@ function abrir(Z, semHash){
   $('cam').innerHTML=shells.map((k,i)=>`<div>${LET[i]}<b>${k}</b></div>`).join('');
   const val=shells.length;
   let note=`Camada de valência: <b>${LET[val-1]}</b> (n = ${val}) com <b>${shells[val-1]}</b> elétron(s). Subnível mais energético: <b>${c[c.length-1][0]}${sup(c[c.length-1][1])}</b>.`;
-  if (EXC[Z]) note+=`<div class="note">⚠ Exceção ao diagrama de Linus Pauling: a configuração real difere da prevista pela ordem de preenchimento (subníveis semicheios ou cheios são mais estáveis).</div>`;
+  if (EXC[Z]) note+=`<div class="note">${ic('alert')} Exceção ao diagrama de Linus Pauling: a configuração real difere da prevista pela ordem de preenchimento (subníveis semicheios ou cheios são mais estáveis).</div>`;
   if (Z>=100) note+=`<div class="note">Configuração prevista teoricamente (não confirmada experimentalmente).</div>`;
   $('cnote').innerHTML=`<div class="muted">${note}</div>`;
   pauParar(); $('pauBox').hidden=true;
@@ -441,11 +505,15 @@ function abrir(Z, semHash){
   isotopos(e);
 
   ov.classList.add('open');
-  document.body.style.overflow='hidden';
+  document.body.classList.add('panel-open');
+  if(!largo()) document.body.style.overflow='hidden';
   $('card').scrollTop=0;
+  setTab(fichaTab);
+  preview(e);
+  EL.forEach(x=>x.tile.classList.toggle('sel',x===e));
   if(!semHash) history.replaceState(null,'','#'+e.s);
 }
-function fechar(){ ov.classList.remove('open'); document.body.style.overflow=''; pararMol(); pauParar(); history.replaceState(null,'',location.pathname+location.search); atual=null; }
+function fechar(){ ov.classList.remove('open'); document.body.classList.remove('panel-open'); EL.forEach(x=>x.tile.classList.remove('sel')); document.body.style.overflow=''; pararMol(); pauParar(); history.replaceState(null,'',location.pathname+location.search); atual=null; }
 $('fechar').onclick=fechar;
 ov.onclick=ev=>{ if(ev.target===ov) fechar(); };
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if($('qov').classList.contains('open')) fecharQuiz(); else if(ov.classList.contains('open')) fechar(); } });
@@ -542,9 +610,9 @@ function desenharBohr(shells,sym,cor){
   let h=`<circle cx="130" cy="130" r="20" fill="${cor}" opacity=".9"/><text x="130" y="135" text-anchor="middle" font-size="14" font-weight="700" fill="#111">${sym}</text>`;
   shells.forEach((k,i)=>{
     const r=r0+step*(i+1);
-    h+=`<circle cx="130" cy="130" r="${r}" fill="none" stroke="#3a4356" stroke-width="1"/>`;
+    h+=`<circle cx="130" cy="130" r="${r}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
     let dots='';
-    for(let j=0;j<k;j++){ const a=2*Math.PI*j/k; dots+=`<circle cx="${130+r*Math.cos(a)}" cy="${130+r*Math.sin(a)}" r="${k>18?2.2:3}" fill="#8ec5ff"/>`; }
+    for(let j=0;j<k;j++){ const a=2*Math.PI*j/k; dots+=`<circle cx="${130+r*Math.cos(a)}" cy="${130+r*Math.sin(a)}" r="${k>18?2.2:3}" fill="var(--electron)"/>`; }
     h+=`<g class="ring" style="animation-duration:${8+i*4}s;${i%2?'animation-direction:reverse':''}">${dots}</g>`;
   });
   svg.innerHTML=h;
@@ -567,8 +635,8 @@ function pauDesenhar(fill,cur){
   PAU_ROWS.flat().forEach(o=>{
     const [x,y]=pxy(o); const k=fill[o]||0; const isCur=o===cur;
     const full=k===CAP[o[1]];
-    h+=`<rect x="${x-26}" y="${y-15}" width="52" height="30" rx="7" fill="${isCur?'#4c6ef5':k?(full?'#2b3a5c':'#3b3060'):'#1a1f29'}" stroke="${isCur?'#91a7ff':'#3a4356'}"/>`;
-    h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-family="ui-monospace,monospace" fill="${k||isCur?'#fff':'#6b7690'}">${o}${k?sup(k):''}</text>`;
+    h+=`<rect x="${x-26}" y="${y-15}" width="52" height="30" rx="7" fill="${isCur?'var(--accent)':k?(full?'var(--pfull)':'var(--ppart)'):'var(--panel2)'}" stroke="${isCur?'var(--accent)':'var(--line)'}"/>`;
+    h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-family="ui-monospace,monospace" fill="${isCur?'#fff':k?'var(--txt)':'var(--mut)'}">${o}${k?sup(k):''}</text>`;
   });
   $('pauSvg').innerHTML=h;
 }
@@ -577,7 +645,7 @@ function pauIniciar(){
   const plan=[]; let left=Z;
   for(const o of ORDER){ if(left<=0)break; const k=Math.min(CAP[o[1]],left); for(let i=1;i<=k;i++) plan.push([o,i]); left-=k; }
   pau={timer:null,step:0,plan,playing:true,fill:{}};
-  $('pauBox').hidden=false; $('pauNote').innerHTML=''; $('pauPlay').textContent='⏸ Pausar';
+  $('pauBox').hidden=false; $('pauNote').innerHTML=''; $('pauPlay').innerHTML=ic('pause')+' Pausar';
   pauDesenhar({},null); $('pauCfg').innerHTML=''; $('pauCount').textContent='0';
   $('pauBox').scrollIntoView({behavior:'smooth',block:'nearest'});
   pauTick();
@@ -593,16 +661,16 @@ function pauTick(){
   pau.timer=setTimeout(pauTick, 1000-(+$('pauVel').value));
 }
 function pauFim(){
-  pau.playing=false; $('pauPlay').textContent='▶ Continuar';
+  pau.playing=false; $('pauPlay').innerHTML=ic('play')+' Continuar';
   pauDesenhar(pau.fill,null);
   const Z=atual.Z;
-  if (EXC[Z]) $('pauNote').innerHTML=`<div class="note">⚠ O diagrama prevê <b>${fmt(madelung(Z),false)}</b>, mas a configuração real (medida) é <b>${fmt(config(Z),false)}</b>.</div>`;
+  if (EXC[Z]) $('pauNote').innerHTML=`<div class="note">${ic('alert')} O diagrama prevê <b>${fmt(madelung(Z),false)}</b>, mas a configuração real (medida) é <b>${fmt(config(Z),false)}</b>.</div>`;
   else $('pauNote').innerHTML=`Pronto! Os ${Z} elétrons foram distribuídos seguindo as diagonais do diagrama.`;
 }
 function pauParar(){ clearTimeout(pau.timer); pau.playing=false; }
 $('animPau').onclick=pauIniciar;
 $('pauRe').onclick=pauIniciar;
-$('pauPlay').onclick=()=>{ if(pau.step>=pau.plan.length) return pauIniciar(); pau.playing=!pau.playing; $('pauPlay').textContent=pau.playing?'⏸ Pausar':'▶ Continuar'; if(pau.playing) pauTick(); };
+$('pauPlay').onclick=()=>{ if(pau.step>=pau.plan.length) return pauIniciar(); pau.playing=!pau.playing; $('pauPlay').innerHTML=pau.playing?ic('pause')+' Pausar':ic('play')+' Continuar'; if(pau.playing) pauTick(); };
 
 // ---------- geometria 3D das formas ----------
 function rng(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }; }
@@ -766,14 +834,14 @@ function responder(b){
   const certo=!!b.dataset.ok; if(!certo) b.classList.add('bad'); else Q.ok++;
   Q.n++;
   $('qscore').textContent=`Acertos: ${Q.ok}`;
-  $('qfb').innerHTML=`<b>${certo?'✅ Correto!':'❌ Não foi dessa vez.'}</b> ${Q.cur.exp} <a href="#${Q.cur.e.s}" id="qver">Ver ${Q.cur.e.n}</a>`;
+  $('qfb').innerHTML=`<b class="${certo?'okc':'badc'}">${certo?ic('check')+' Correto!':ic('xc')+' Não foi dessa vez.'}</b> ${Q.cur.exp} <a href="#${Q.cur.e.s}" id="qver">Ver ${Q.cur.e.n}</a>`;
   $('qver').onclick=ev=>{ ev.preventDefault(); fecharQuiz(); abrir(Q.cur.e.Z); };
-  $('qnext').hidden=false; $('qnext').textContent = Q.n>=Q.total?'Ver resultado':'Próxima →';
+  $('qnext').hidden=false; $('qnext').innerHTML = Q.n>=Q.total?'Ver resultado':'Próxima '+ic('arrow');
 }
 $('qnext').onclick=()=>{
   if(Q.n>=Q.total){
     const pct=Math.round(100*Q.ok/Q.total);
-    $('qq').innerHTML=`<div style="font-size:1.4rem;font-weight:700">Você acertou ${Q.ok} de ${Q.total} (${pct}%) ${pct>=80?'🏆':pct>=50?'👍':'📚'}</div>`;
+    $('qq').innerHTML=`<div style="font-size:1.4rem;font-weight:700">Você acertou ${Q.ok} de ${Q.total} (${pct}%)</div>`;
     $('qopts').innerHTML=''; $('qfb').innerHTML='Troque o nível ou o tipo de pergunta para um novo desafio.'; $('qnum').textContent='Fim';
     $('qnext').textContent='Jogar de novo'; $('qnext').onclick=()=>{ iniciarQuiz(); restaurarNext(); };
     return;
@@ -791,13 +859,15 @@ $('qnivel').onchange=iniciarQuiz; $('qtipo').onchange=iniciarQuiz;
 // ---------- links por elemento (#Fe) ----------
 function rotear(){
   const h=decodeURIComponent(location.hash.slice(1)).trim();
-  if(!h){ if(ov.classList.contains('open')){ ov.classList.remove('open'); document.body.style.overflow=''; pararMol(); } return; }
+  if(!h){ if(ov.classList.contains('open')) fechar(); return; }
   if(h.toLowerCase()==='quiz'){ abrirQuiz(); return; }
   const e = bySym[h.toLowerCase()] || EL[(+h)-1] || EL.find(x=>norm(x.n)===norm(h));
   if(e && atual!==e) abrir(e.Z,true);
 }
 window.addEventListener('hashchange',rotear);
-aplicarCor();
+if(store.get('prop')) $('cor').value=store.get('prop');
+setTema(document.documentElement.classList.contains('light'));
+setModo(['cat','trend','temp','stable'].includes(store.get('modo'))?store.get('modo'):'cat');
 rotear();
 
 // ---------- offline (PWA) ----------

@@ -5,6 +5,11 @@ Site estático para o GitHub Pages, sem dependências externas. Publicado em
 
 ## O que tem
 
+- **Dois temas**: Laboratório noturno (escuro) e Pôster científico (claro, bom para projetor e impressão).
+- **Modos em abas**: Categorias · Tendências · Temperatura · Formas estáveis.
+- **Prévia** do elemento no espaço vazio da tabela ao passar o mouse; **ficha em abas** (Estrutura · Elétrons · Propriedades · Isótopos · Sobre), aberta como painel lateral no computador e como folha deslizante no celular.
+- **Celular**: barra inferior com busca, visualização, quiz e tema; controle de tamanho da tabela.
+
 - **118 elementos** com massa, grupo, período, estado físico, eletronegatividade, pontos de fusão e ebulição, densidade, raio atômico, energia de ionização, afinidade eletrônica e ano e autor da descoberta.
 - **Distribuição eletrônica** no diagrama de Linus Pauling, por camadas e em notação de gás nobre, com as exceções reais (Cr, Cu, Pd, Au…). Há também uma **animação** do preenchimento pelas diagonais do diagrama.
 - **Modelo de camadas** animado e **diagrama de orbitais** (regra de Hund).

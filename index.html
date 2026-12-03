@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tabela Periódica Interativa</title>
 <meta name="description" content="Tabela periódica interativa: distribuição eletrônica, forma mais estável em 3D, espectros, isótopos, tendências e quiz.">
-<meta name="theme-color" content="#0f1218">
+<meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -18,31 +18,67 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>try{if(localStorage.getItem('tema')==='claro')document.documentElement.classList.add('light')}catch(e){}</script>
 </head>
 <body>
-<header>
-  <h1>Tabela Periódica Interativa<small>Toque em um elemento para ver a distribuição eletrônica, a forma mais estável, o espectro e os isótopos.</small></h1>
-  <div class="controls">
-    <input id="busca" type="search" placeholder="Buscar (nome, símbolo, Z)" aria-label="Buscar elemento">
-    <label class="sel">Colorir por
-      <select id="cor">
-        <option value="cat">Categoria</option>
-        <option value="temp">Estado físico × temperatura</option>
-        <option value="r">Raio atômico</option>
-        <option value="en">Eletronegatividade</option>
-        <option value="ie">1ª energia de ionização</option>
-        <option value="d">Densidade</option>
-        <option value="mp">Ponto de fusão</option>
-        <option value="bp">Ponto de ebulição</option>
-        <option value="yr">Ano de descoberta</option>
-      </select>
-    </label>
-    <button id="modo" class="toggle" aria-pressed="false">⚛ Formas estáveis</button>
-    <button id="quizBtn" class="toggle">❓ Quiz</button>
-    <button id="proj" class="toggle" aria-pressed="false">🖥 Projetor</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L3 10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span>1</span><b>H</b></div>
+    <div><h1>Tabela Periódica Interativa</h1><p class="sub">Distribuição eletrônica, formas estáveis, espectros e isótopos</p></div>
+  </div>
+  <div class="actions">
+    <input id="busca" type="search" placeholder="Buscar elemento" aria-label="Buscar elemento por nome, símbolo ou número atômico">
+    <button id="quizBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg> Quiz</button>
+    <button id="tema" class="btn" aria-label="Alternar tema claro e escuro"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> Claro</button>
+    <button id="proj" class="btn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg> Projetor</button>
   </div>
 </header>
+
+<div class="sheet-backdrop" id="sheetBg"></div>
+<section class="modebar" id="modebar" aria-label="Modo de visualização">
+  <div class="seg" role="tablist" aria-label="Modo">
+    <button data-m="cat" class="on" role="tab">Categorias</button>
+    <button data-m="trend" role="tab">Tendências</button>
+    <button data-m="temp" role="tab">Temperatura</button>
+    <button data-m="stable" role="tab">Formas estáveis</button>
+  </div>
+  <label class="sel" id="propWrap" hidden>Propriedade
+    <select id="cor">
+      <option value="r">Raio atômico</option>
+      <option value="en">Eletronegatividade</option>
+      <option value="ie">1ª energia de ionização</option>
+      <option value="d">Densidade</option>
+      <option value="mp">Ponto de fusão</option>
+      <option value="bp">Ponto de ebulição</option>
+      <option value="yr">Ano de descoberta</option>
+    </select>
+  </label>
+  <div class="zoom" aria-label="Tamanho da tabela"><button id="zmenos" class="btn icon" aria-label="Diminuir tabela"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><span>Tamanho</span><button id="zmais" class="btn icon" aria-label="Aumentar tabela"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+</section>
+
 <div id="tempbar" class="tempbar" hidden>
   <div class="trow">
     <label for="temp">Temperatura: <b id="tval">25 °C</b> <span id="tk" class="muted"></span></label>
@@ -56,21 +92,40 @@
 </div>
 <div class="legend" id="legenda"></div>
 <div class="scale" id="escala" hidden><span id="smin"></span><div class="bar"></div><span id="smax"></span><span id="sunit" class="muted"></span></div>
-<p class="info-mode">Modo <b>formas estáveis</b>: cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm (ex.: H₂, O₂, S₈, P₄, metais em rede cristalina). Cores indicam o estado físico. CCC = cúbica de corpo centrado · CFC = cúbica de faces centradas · HC = hexagonal compacta · CS = cúbica simples.</p>
-<div class="wrap"><div class="table" id="tabela"></div></div>
+<p class="info-mode">Cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm (H₂, O₂, S₈, P₄, metais em rede cristalina); a cor indica o estado físico. CCC = cúbica de corpo centrado · CFC = cúbica de faces centradas · HC = hexagonal compacta · CS = cúbica simples.</p>
+
+<main class="wrap"><div class="table" id="tabela">
+  <div class="preview" id="preview" aria-live="polite"></div>
+</div></main>
+
 <footer>
-  Dados: massas atômicas (IUPAC, arredondadas); propriedades físicas de <a href="https://github.com/Bowserinator/Periodic-Table-JSON">Periodic-Table-JSON</a> (CC BY-SA 3.0); anos de descoberta do pacote <a href="https://www.npmjs.com/package/periodic-table">periodic-table</a>; abundâncias isotópicas do pacote <a href="https://www.npmjs.com/package/all-isotopes">all-isotopes</a> (NIST); linhas espectrais do <a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data">NIST Handbook of Basic Atomic Spectroscopic Data</a>.
+  Dados: massas atômicas (IUPAC, arredondadas); propriedades físicas de <a href="https://github.com/Bowserinator/Periodic-Table-JSON">Periodic-Table-JSON</a> (CC BY-SA 3.0); abundâncias isotópicas do pacote <a href="https://www.npmjs.com/package/all-isotopes">all-isotopes</a> (NIST); linhas espectrais do <a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data">NIST Handbook of Basic Atomic Spectroscopic Data</a>.
   Para Z ≥ 100 a configuração eletrônica e as propriedades são previstas. Funciona offline depois da primeira visita.
 </footer>
 
-<!-- Painel do elemento -->
+<nav class="bottombar" aria-label="Atalhos">
+  <button id="bbBusca"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Buscar</button>
+  <button id="bbView"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Visualizar</button>
+  <button id="bbQuiz"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Quiz</button>
+  <button id="bbTema"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>Tema</button>
+</nav>
+
+<!-- Ficha do elemento -->
 <div class="overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="nomeEl">
   <div class="card" id="card">
-    <button class="close" id="fechar" aria-label="Fechar">×</button>
+    <div class="grip" aria-hidden="true"></div>
+    <button class="close" id="fechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="head" id="cab"></div>
-    <div class="grid2">
+    <nav class="ftabs" id="ftabs" role="tablist">
+      <button data-tab="estrutura" class="on">Estrutura</button>
+      <button data-tab="eletrons">Elétrons</button>
+      <button data-tab="props">Propriedades</button>
+      <button data-tab="isotopos">Isótopos</button>
+      <button data-tab="sobre">Sobre</button>
+    </nav>
+
+    <div class="pane" data-pane="estrutura">
       <section class="box">
-        <h3>Forma mais estável</h3>
         <div class="tabs" id="alotropos"></div>
         <canvas id="mol" aria-label="Modelo 3D da forma estável"></canvas>
         <div class="formula" id="fform"></div>
@@ -78,8 +133,10 @@
         <div class="lbl">Como é encontrado na natureza</div>
         <div class="muted" id="fnat"></div>
       </section>
+    </div>
+
+    <div class="pane" data-pane="eletrons" hidden>
       <section class="box">
-        <h3>Distribuição eletrônica</h3>
         <div class="lbl">Diagrama de Linus Pauling (ordem energética)</div>
         <div class="cfg" id="cpau"></div>
         <div class="lbl">Ordem geométrica (por camadas)</div>
@@ -89,22 +146,23 @@
         <div class="lbl">Elétrons por camada</div>
         <div class="shells" id="cam"></div>
         <div id="cnote"></div>
-        <button class="toggle small" id="animPau">▶ Animar no diagrama de Pauling</button>
+        <button class="btn small" id="animPau"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Animar no diagrama de Pauling</button>
+      </section>
+      <section class="box" id="pauBox" hidden>
+        <h3>Preenchimento pelo diagrama de Linus Pauling</h3>
+        <div class="pauwrap"><svg id="pauSvg" viewBox="0 0 330 330" width="330" height="330"></svg>
+          <div class="paucol"><div class="lbl">Elétrons distribuídos: <b id="pauCount">0</b></div><div class="cfg" id="pauCfg"></div><div id="pauNote" class="muted"></div>
+          <div class="row"><button class="btn small" id="pauPlay"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg> Pausar</button><button class="btn small" id="pauRe"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg> Repetir</button>
+          <label class="muted small">Velocidade <input type="range" id="pauVel" min="80" max="900" value="420"></label></div></div>
+        </div>
+      </section>
+      <section class="box">
+        <h3>Modelo atômico e orbitais da camada externa</h3>
+        <div class="atomrow"><svg id="bohr" width="260" height="260" viewBox="0 0 260 260"></svg><div><div class="lbl" style="margin-bottom:8px">Diagrama de orbitais (regra de Hund): elétrons além do cerne de gás nobre</div><div class="orbs" id="orbs"></div></div></div>
       </section>
     </div>
-    <section class="box" id="pauBox" hidden>
-      <h3>Preenchimento pelo diagrama de Linus Pauling</h3>
-      <div class="pauwrap"><svg id="pauSvg" viewBox="0 0 330 330" width="330" height="330"></svg>
-        <div class="paucol"><div class="lbl">Elétrons distribuídos: <b id="pauCount">0</b></div><div class="cfg" id="pauCfg"></div><div id="pauNote" class="muted"></div>
-        <div class="row"><button class="toggle small" id="pauPlay">⏸ Pausar</button><button class="toggle small" id="pauRe">↺ Repetir</button>
-        <label class="muted small">Velocidade <input type="range" id="pauVel" min="80" max="900" value="420"></label></div></div>
-      </div>
-    </section>
-    <section class="box">
-      <h3>Modelo atômico e orbitais da camada externa</h3>
-      <div class="atomrow"><svg id="bohr" width="260" height="260" viewBox="0 0 260 260"></svg><div><div class="lbl" style="margin-bottom:8px">Diagrama de orbitais (regra de Hund): elétrons além do cerne de gás nobre</div><div class="orbs" id="orbs"></div></div></div>
-    </section>
-    <div class="grid2">
+
+    <div class="pane" data-pane="props" hidden>
       <section class="box">
         <h3>Propriedades</h3>
         <div id="props"></div>
@@ -115,21 +173,21 @@
         <div class="muted small" id="specNote"></div>
       </section>
     </div>
-    <section class="box">
-      <h3>Isótopos</h3>
-      <div id="iso"></div>
-    </section>
-    <section class="box" style="border-bottom:none">
-      <h3>Sobre o elemento</h3>
-      <div class="muted" id="sobre" style="font-size:.95rem"></div>
-    </section>
+
+    <div class="pane" data-pane="isotopos" hidden>
+      <section class="box"><div id="iso"></div></section>
+    </div>
+
+    <div class="pane" data-pane="sobre" hidden>
+      <section class="box"><div class="about" id="sobre"></div></section>
+    </div>
   </div>
 </div>
 
 <!-- Quiz -->
-<div class="overlay" id="qov" role="dialog" aria-modal="true" aria-labelledby="qtit">
+<div class="overlay quizov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qtit">
   <div class="card quiz">
-    <button class="close" id="qfechar" aria-label="Fechar quiz">×</button>
+    <button class="close" id="qfechar" aria-label="Fechar quiz"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="qhead"><h2 id="qtit">Quiz da tabela periódica</h2>
       <label class="sel">Nível
         <select id="qnivel"><option value="20">Básico (Z ≤ 20)</option><option value="36">Intermediário (Z ≤ 36)</option><option value="86">Avançado (Z ≤ 86)</option></select>
@@ -143,7 +201,7 @@
       <div class="qq" id="qq"></div>
       <div class="qopts" id="qopts"></div>
       <div class="qfb" id="qfb"></div>
-      <div class="row"><button class="toggle on" id="qnext" hidden>Próxima →</button></div>
+      <div class="row"><button class="btn primary" id="qnext" hidden>Próxima <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </div>
   </div>
 </div>
