@@ -43,6 +43,19 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="9" width="5" height="11" rx="1"/><rect x="17" y="6" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m6 15 4-6 4 4 5-8"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></symbol>
+  <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></symbol>
+  <symbol id="i-nucleus" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="15" cy="9" r="3.2"/><circle cx="12" cy="14.5" r="3.2"/><circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10 8.5 4a9 9 0 0 1 7 0z"/><path d="m13.7 13 6.9.2a9 9 0 0 1-3.5 6z"/><path d="m10.3 13-3.4 6.2a9 9 0 0 1-3.5-6z"/></symbol>
+  <symbol id="i-molecule" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><circle cx="12" cy="6" r="3.5"/><path d="m8.2 15 2-6M15.8 15l-2-6M9 17h6"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v4M8 19h4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
 </svg>
 <header class="top">
   <div class="brand">
@@ -51,6 +64,7 @@
   </div>
   <div class="actions">
     <input id="busca" type="search" placeholder="Buscar elemento" aria-label="Buscar elemento por nome, símbolo ou número atômico">
+    <button id="toolsBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg> Ferramentas</button>
     <button id="quizBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg> Quiz</button>
     <button id="tema" class="btn" aria-label="Alternar tema claro e escuro"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> Claro</button>
     <button id="proj" class="btn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg> Projetor</button>
@@ -106,6 +120,7 @@
 <nav class="bottombar" aria-label="Atalhos">
   <button id="bbBusca"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Buscar</button>
   <button id="bbView"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Visualizar</button>
+  <button id="bbTools"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Ferramentas</button>
   <button id="bbQuiz"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Quiz</button>
   <button id="bbTema"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>Tema</button>
 </nav>
@@ -157,6 +172,10 @@
         </div>
       </section>
       <section class="box">
+        <h3>Íons comuns</h3>
+        <div id="ions"></div>
+      </section>
+      <section class="box">
         <h3>Modelo atômico e orbitais da camada externa</h3>
         <div class="atomrow"><svg id="bohr" width="260" height="260" viewBox="0 0 260 260"></svg><div><div class="lbl" style="margin-bottom:8px">Diagrama de orbitais (regra de Hund): elétrons além do cerne de gás nobre</div><div class="orbs" id="orbs"></div></div></div>
       </section>
@@ -205,8 +224,19 @@
     </div>
   </div>
 </div>
+<!-- Ferramentas -->
+<div class="overlay toolov" id="tov" role="dialog" aria-modal="true" aria-label="Ferramentas">
+  <div class="card tools">
+    <button class="close" id="tfechar" aria-label="Fechar ferramentas"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div class="tl-wrap"><nav class="tl-nav" id="tlNav" aria-label="Ferramentas"></nav><div class="tl-body" id="tlBody"></div></div>
+  </div>
+</div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="data.js"></script>
+<script src="data2.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>

@@ -20,6 +20,8 @@ Site estático para o GitHub Pages, sem dependências externas. Publicado em
 - **Mapas de tendências**: colore a tabela por raio atômico, eletronegatividade, energia de ionização, densidade, fusão, ebulição ou ano de descoberta.
 - **Estado físico × temperatura**: um controle deslizante de −273 °C a 6000 °C.
 - **Quiz** com níveis e tipos de pergunta.
+- **Elemento do dia** no espaço vazio da tabela e **íons comuns** (com configuração eletrônica) na ficha de cada elemento.
+- **Ferramentas** (botão no topo ou `#ferramentas/nome`): comparar elementos · gráficos de tendências × Z · teste de chama · átomo de hidrogênio (níveis e transições) · energia de ligação nuclear por núcleon · séries radioativas e simulação de meia-vida · montar moléculas (geometria e polaridade) · calculadora de massa molar · desafio de 60 segundos · atividade para imprimir · QR code para a turma.
 - **Modo projetor**, com letras grandes e alto contraste.
 - **Link direto** para cada elemento: `.../#Fe`, `.../#Au`, ou `.../#quiz` para abrir o quiz.
 - **PWA**: pode ser instalado no celular e funciona offline depois da primeira visita.
@@ -33,6 +35,9 @@ Site estático para o GitHub Pages, sem dependências externas. Publicado em
 | `style.css` | aparência |
 | `app.js` | lógica e dados descritivos (constante `RAW`, uma linha por elemento) |
 | `data.js` | propriedades físicas, isótopos e linhas espectrais |
+| `data2.js` | estados de oxidação e energia de ligação nuclear (massas do NIST) |
+| `tools.js` | ferramentas |
+| `vendor/qrcode.js` | gerador de QR code (Kazuhiko Arase, licença MIT) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | funcionamento offline e instalação |
 | `og.png` | imagem de prévia do link |
 

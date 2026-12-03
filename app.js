@@ -428,10 +428,15 @@ function preview(e){
     <div class="pv-cfg">${nobleCfg(e.Z).txt}</div><div class="pv-extra">${extra}</div></div>`;
 }
 function previewInicial(){
+  if(window.elementoDoDia){ const e=elementoDoDia(); const pv=$('preview'); pv.style.setProperty('--pc',`var(${CATS[e.c][1]})`);
+    pv.innerHTML=`<button class="pv-big pv-btn" id="pvDia" aria-label="Abrir ${e.n}"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></button>
+    <div class="pv-info"><div class="pv-day">${ic('star')} Elemento do dia</div><div class="pv-name">${e.n}</div><div class="pv-about">${e.d}</div><div class="pv-cat pv-desk">Passe o mouse sobre outros elementos para ver a prévia.</div></div>`;
+    $('pvDia').onclick=()=>abrir(e.Z); return; }
   $('preview').style.setProperty('--pc','var(--accent)');
   $('preview').innerHTML=`<div class="pv-hint"><span class="pv-desk"><b>Passe o mouse sobre um elemento</b><br>para ver a prévia aqui. Clique para abrir a ficha com a forma em 3D, a distribuição eletrônica, o espectro e os isótopos.</span><span class="pv-mob"><b>Toque em um elemento</b><br>para abrir a ficha completa.</span></div>`;
 }
 previewInicial();
+tab.addEventListener('mouseleave',()=>{ if(!atual){ prevEl=null; previewInicial(); } });
 
 function setProj(on){ document.body.classList.toggle('proj',on); $('proj').classList.toggle('on',on); $('proj').setAttribute('aria-pressed',on); store.set('proj',on?'1':'0'); }
 $('proj').onclick=()=>setProj(!document.body.classList.contains('proj'));
@@ -503,6 +508,7 @@ function abrir(Z, semHash){
   propriedades(e);
   espectro(e);
   isotopos(e);
+  if(window.fichaExtra) fichaExtra(e);
 
   ov.classList.add('open');
   document.body.classList.add('panel-open');
@@ -861,6 +867,7 @@ function rotear(){
   const h=decodeURIComponent(location.hash.slice(1)).trim();
   if(!h){ if(ov.classList.contains('open')) fechar(); return; }
   if(h.toLowerCase()==='quiz'){ abrirQuiz(); return; }
+  if(h.startsWith('ferramentas')){ if(window.abrirFerramentas) abrirFerramentas(h.split('/')[1]); return; }
   const e = bySym[h.toLowerCase()] || EL[(+h)-1] || EL.find(x=>norm(x.n)===norm(h));
   if(e && atual!==e) abrir(e.Z,true);
 }
