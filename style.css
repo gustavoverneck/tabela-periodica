@@ -85,10 +85,10 @@ h1{font:700 clamp(1.25rem,2.6vw,1.8rem)/1.1 var(--fh);margin:0;letter-spacing:-.
 /* ===== Tabela ===== */
 .wrap{overflow-x:auto;padding:0 14px 28px;-webkit-overflow-scrolling:touch}
 .table{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(7,auto) 16px repeat(2,auto);gap:4px;width:max(100%,var(--tmin));max-width:1500px;margin:0 auto}
-.el{--c:var(--mt);position:relative;aspect-ratio:1/1.12;border-radius:8px;
-  background:color-mix(in srgb,var(--c) var(--tilemix),var(--panel));border:1px solid color-mix(in srgb,var(--c) var(--tileborder),transparent);
+.el{--cc:var(--c,var(--mt));position:relative;aspect-ratio:1/1.12;border-radius:8px;
+  background:color-mix(in srgb,var(--cc) var(--tilemix),var(--panel));border:1px solid color-mix(in srgb,var(--cc) var(--tileborder),transparent);
   cursor:pointer;padding:3px 5px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s,box-shadow .12s,opacity .2s,background .25s;overflow:hidden;color:var(--txt)}
-.el:hover,.el:focus-visible{transform:scale(1.12);z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.35);outline:none;border-color:var(--c)}
+.el:hover,.el:focus-visible{transform:scale(1.12);z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.35);outline:none;border-color:var(--cc)}
 .el.sel{outline:2px solid var(--accent);outline-offset:1px}
 .el .z{font-size:.62rem;color:var(--mut)}
 .el .s{font:700 clamp(.85rem,1.45vw,1.3rem)/1 var(--fh);text-align:center}
@@ -96,7 +96,7 @@ h1{font:700 clamp(1.25rem,2.6vw,1.8rem)/1.1 var(--fh);margin:0;letter-spacing:-.
 .el .f,.el .t,.el .v{display:none}
 .el.faded{opacity:.15}
 .ph{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--mut);border:1px dashed var(--line);border-radius:8px}
-body.stable .el{--c:var(--st)}
+body.stable .el{--cc:var(--st)}
 body.stable .el .s,body.stable .el .n{display:none}
 body.stable .el .f{display:block;font:700 clamp(.8rem,1.35vw,1.15rem)/1 var(--fh);text-align:center}
 body.stable .el .t{display:block}
@@ -108,7 +108,7 @@ body.trend:not(.stable) .el .n{display:none}
 body.trend:not(.stable) .el .v{display:block;color:rgba(255,255,255,.92)}
 body.trend:not(.stable) .el .z,body.trend:not(.stable) .el .s{color:#fff}
 body.trend:not(.stable) .el.light .s,body.trend:not(.stable) .el.light .v,body.trend:not(.stable) .el.light .z{color:#111}
-body.temp:not(.stable) .el{--c:var(--tst)}
+body.temp:not(.stable) .el{--cc:var(--tst,var(--unk));--tilemix:38%}
 body.temp:not(.stable) .el .n{display:none}
 body.temp:not(.stable) .el .v{display:block}
 
