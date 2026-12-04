@@ -417,14 +417,16 @@ function setModo(m){
   if(st||og){ document.body.classList.remove('trend','temp'); $('tempbar').hidden=true; $('escala').hidden=true; modoCor=og?'origin':'cat'; if(st) LBL25(true); if(og) aplicarOrigem(); filtrar(); }
   else { modoCor = m==='trend' ? $('cor').value : (m==='temp'?'temp':'cat'); aplicarCor(); }
   store.set('modo',m);
-  if(prevEl) preview(prevEl);
+  if(prevEl) preview(prevEl); else previewInicial();
+  ajustarTabela();
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setModo(b.dataset.m));
 
 // ---------- tema claro/escuro ----------
 function setTema(light){
   document.documentElement.classList.toggle('light',light);
-  $('tema').innerHTML = light ? ic('moon')+' Escuro' : ic('sun')+' Claro';
+  $('tema').innerHTML = light ? ic('moon') : ic('sun');
+  $('tema').title = $('tema').ariaLabel = light ? 'Tema escuro' : 'Tema claro';
   $('bbTema').innerHTML = (light ? ic('moon') : ic('sun'))+'Tema';
   const mt=document.querySelector('meta[name=theme-color]'); if(mt) mt.content = light ? '#f6f1e7' : '#0b1020';
   store.set('tema', light?'claro':'escuro');
@@ -434,11 +436,30 @@ function setTema(light){
 $('tema').onclick=()=>setTema(!document.documentElement.classList.contains('light'));
 
 // ---------- zoom da tabela ----------
-const ZOOMS=[560,700,880,1040,1200,1400];
-let zi = +(store.get('zoom') ?? (innerWidth<760?1:2));
-function setZoom(i){ zi=Math.max(0,Math.min(ZOOMS.length-1,i)); document.documentElement.style.setProperty('--tmin',ZOOMS[zi]+'px'); store.set('zoom',zi); }
+const ZOOMS=[0,560,720,900];
+let zi = Math.min(ZOOMS.length-1, +(store.get('zoom2') ?? 0));
+const celular=()=>matchMedia('(max-width:760px)').matches;
+function setZoom(i){ zi=Math.max(0,Math.min(ZOOMS.length-1,i)); store.set('zoom2',zi);
+  $('zlbl').textContent = zi===0 ? 'Tamanho: ajustado à tela' : `Tamanho: ${['','médio','grande','muito grande'][zi]}`;
+  ajustarTabela(); }
+// faz a tabela caber na altura da janela (computador) ou na largura (celular)
+function ajustarTabela(){
+  const t=$('tabela'), r=document.documentElement;
+  if(celular()){ t.classList.toggle('fit',zi===0); r.style.setProperty('--tw','100%'); r.style.setProperty('--tmin',ZOOMS[zi]+'px'); return; }
+  t.classList.remove('fit'); r.style.setProperty('--tmin','0px');
+  const top=$('tabela').getBoundingClientRect().top+window.scrollY;
+  const livre=Math.max(380, innerHeight-top-14);
+  const gap=4, larg=((livre-14-9*gap)/(9*1.12))*18+17*gap;
+  r.style.setProperty('--tw',`min(100%, ${Math.max(760,Math.round(larg))}px)`);
+}
+addEventListener('resize',()=>ajustarTabela());
 $('zmenos').onclick=()=>setZoom(zi-1); $('zmais').onclick=()=>setZoom(zi+1);
 setZoom(zi);
+
+// ---------- cores para daltonismo ----------
+function setCB(on){ document.documentElement.classList.toggle('cb',on); ['cbBtn','cbBtn2'].forEach(id=>{ $(id).classList.toggle('on',on); $(id).setAttribute('aria-pressed',on); }); store.set('cb',on?'1':'0');
+  if(atual){ const z=atual.Z, t=fichaTab; abrir(z,true); setTab(t); } if(prevEl) preview(prevEl); }
+$('cbBtn').onclick=$('cbBtn2').onclick=()=>setCB(!document.documentElement.classList.contains('cb'));
 
 // ---------- barra inferior (celular) ----------
 const sheet=on=>{ document.body.classList.toggle('sheet-open',on); $('bbView').classList.toggle('on',on); };
@@ -449,6 +470,14 @@ $('bbQuiz').onclick=()=>{ sheet(false); abrirQuiz(); };
 $('bbTema').onclick=()=>$('tema').onclick();
 
 // ---------- prévia no espaço vazio ----------
+function notaModo(){
+  const m={cat:celular()?'Toque em um elemento para abrir a ficha; toque numa categoria da legenda para filtrar.':'Passe o mouse sobre um elemento para ver a prévia; clique numa categoria da legenda para filtrar.',
+    trend:'A cor vai do roxo (menor valor) ao amarelo (maior). Troque a propriedade na barra acima da tabela.',
+    temp:'Arraste a temperatura e veja quais elementos derretem ou fervem (pressão de 1 atm).',
+    stable:'Cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm; a cor indica o estado físico. CCC, CFC, HC e CS são redes cristalinas metálicas.',
+    origin:'A cor indica a principal fonte cósmica do elemento no Sistema Solar; casas divididas têm duas fontes importantes (classificação aproximada, J. A. Johnson, Science 2019).'};
+  return m[typeof modo==='undefined'?'cat':modo];
+}
 let prevEl=null;
 function preview(e){
   prevEl=e;
@@ -461,12 +490,13 @@ function preview(e){
   else extra=`Forma estável: <b>${e.formula}</b> — ${STRUCT[e.st].name.toLowerCase()}`;
   pv.innerHTML=`<div class="pv-big"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></div>
     <div class="pv-info"><div class="pv-name">${e.n}</div><div class="pv-cat">${CATS[e.c][0]} · ${STATES[e.state][0].toLowerCase()} a 25 °C</div>
-    <div class="pv-cfg">${nobleCfg(e.Z).txt}</div><div class="pv-extra">${extra}</div></div>`;
+    <div class="pv-cfg">${nobleCfg(e.Z).txt}</div><div class="pv-extra">${extra}</div>
+    <div class="pv-facts pv-desk"><div>Massa<b>${e.m} u</b></div><div>Eletroneg.<b>${e.en||'—'}</b></div><div>Grupo · período<b>${grupoPeriodo(e.Z).join(' · ').replace(' (lantanídeos)','').replace(' (actinídeos)','')}</b></div></div></div>`;
 }
 function previewInicial(){
   if(window.elementoDoDia){ const e=elementoDoDia(); const pv=$('preview'); pv.style.setProperty('--pc',`var(${CATS[e.c][1]})`);
     pv.innerHTML=`<button class="pv-big pv-btn" id="pvDia" aria-label="Abrir ${e.n}"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></button>
-    <div class="pv-info"><div class="pv-day">${ic('star')} Elemento do dia</div><div class="pv-name">${e.n}</div><div class="pv-about">${e.d}</div><div class="pv-cat pv-desk">Passe o mouse sobre outros elementos para ver a prévia.</div></div>`;
+    <div class="pv-info"><div class="pv-day">${ic('star')} Elemento do dia</div><div class="pv-name">${e.n}</div><div class="pv-about">${e.d}</div><div class="pv-note">${notaModo()}</div></div>`;
     $('pvDia').onclick=()=>abrir(e.Z); return; }
   $('preview').style.setProperty('--pc','var(--accent)');
   $('preview').innerHTML=`<div class="pv-hint"><span class="pv-desk"><b>Passe o mouse sobre um elemento</b><br>para ver a prévia aqui. Clique para abrir a ficha com a forma em 3D, a distribuição eletrônica, o espectro e os isótopos.</span><span class="pv-mob"><b>Toque em um elemento</b><br>para abrir a ficha completa.</span></div>`;
@@ -496,14 +526,10 @@ function abrir(Z, semHash){
   $('card').style.setProperty('--c',cor);
   const [g,p]=grupoPeriodo(Z);
   $('cab').innerHTML=`
-    <div class="big"><span>${Z}</span><b>${e.s}</b><span>${e.m}</span></div>
-    <div><h2 id="nomeEl">${e.n} <button class="share" id="shareBtn">${ic('share')} Compartilhar</button></h2><div class="chips">
-      <span class="chip">${CATS[e.c][0]}</span>
-      <span class="chip">Massa: <b>${e.m} u</b></span>
-      <span class="chip">Grupo <b>${g}</b> · Período <b>${p}</b></span>
-      <span class="chip">Estado (25 °C): <b>${STATES[e.state][0]}</b></span>
-      <span class="chip">Eletronegatividade: <b>${e.en||'—'}</b></span>
-    </div></div>`;
+    <div class="head-top"><div class="big"><span>${Z}</span><b>${e.s}</b><span>${e.m}</span></div>
+    <div><h2 id="nomeEl">${e.n}</h2><div class="catline">${CATS[e.c][0]} <button class="share" id="shareBtn">${ic('share')} Compartilhar</button></div></div></div>
+    <div class="facts"><div>Número atômico<b>${Z}</b></div><div>Massa atômica<b>${e.m} u</b></div><div>Eletronegatividade<b>${e.en||'—'}</b></div>
+      <div>Grupo<b>${String(g).replace(' (lantanídeos)','').replace(' (actinídeos)','')}</b></div><div>Período<b>${p}</b></div><div>Estado a 25 °C<b>${STATES[e.state][0]}</b></div></div>`;
   $('shareBtn').onclick=compartilhar;
   $('fnat').textContent=e.nat;
   $('sobre').textContent=e.d;
@@ -553,10 +579,11 @@ function abrir(Z, semHash){
   $('card').scrollTop=0;
   setTab(fichaTab);
   preview(e);
+  ajustarTabela();
   EL.forEach(x=>x.tile.classList.toggle('sel',x===e));
   if(!semHash) history.replaceState(null,'','#'+e.s);
 }
-function fechar(){ ov.classList.remove('open'); document.body.classList.remove('panel-open'); EL.forEach(x=>x.tile.classList.remove('sel')); document.body.style.overflow=''; pararMol(); pauParar(); history.replaceState(null,'',location.pathname+location.search); atual=null; }
+function fechar(){ ov.classList.remove('open'); document.body.classList.remove('panel-open'); setTimeout(ajustarTabela,0); EL.forEach(x=>x.tile.classList.remove('sel')); document.body.style.overflow=''; pararMol(); pauParar(); history.replaceState(null,'',location.pathname+location.search); atual=null; }
 $('fechar').onclick=fechar;
 ov.onclick=ev=>{ if(ev.target===ov) fechar(); };
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if($('qov').classList.contains('open')) fecharQuiz(); else if(ov.classList.contains('open')) fechar(); } });
@@ -912,7 +939,9 @@ window.addEventListener('hashchange',rotear);
 if(store.get('prop')) $('cor').value=store.get('prop');
 setTema(document.documentElement.classList.contains('light'));
 setModo(['cat','trend','temp','stable','origin'].includes(store.get('modo'))?store.get('modo'):'cat');
+if(store.get('cb')==='1') setCB(true);
 rotear();
+ajustarTabela(); setTimeout(ajustarTabela,300); if(document.fonts) document.fonts.ready.then(ajustarTabela);
 
 // ---------- offline (PWA) ----------
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});

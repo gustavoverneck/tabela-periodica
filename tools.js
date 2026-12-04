@@ -100,21 +100,26 @@ const TOOLS=[
   ['qr','QR code para a turma','qr','Abra o site no celular'],
   ['quiz','Quiz','help','Perguntas com explicação']
 ];
+const GRUPOS=[['Física',['hidrogenio','ligacao','decaimento','chama','graficos']],['Química',['comparar','moleculas','ligacoes','massa','balancear','esteq']],['Sala de aula',['desafio','quiz','atividade','qr']]];
 const tov=$('tov'); let stopTool=null, toolAtual=null;
 function abrirFerramentas(nome){
   if(ov.classList.contains('open')) fechar();
   if($('qov').classList.contains('open')) fecharQuiz();
   tov.classList.add('open'); document.body.style.overflow='hidden';
-  $('tlNav').innerHTML=TOOLS.map(([k,t,i,d])=>`<button data-t="${k}">${ic(i)}<span><b>${t}</b><small>${d}</small></span></button>`).join('');
+  $('tlNav').innerHTML=`<button data-t="inicio">${ic('grid')}<span><b>Todas as ferramentas</b></span></button>`+
+    GRUPOS.map(([g,ks])=>`<div class="tl-group">${g}</div>`+ks.map(k=>{ const [,t,i,d]=TOOLS.find(x=>x[0]===k); return `<button data-t="${k}">${ic(i)}<span><b>${t}</b><small>${d}</small></span></button>`; }).join('')).join('');
   $('tlNav').querySelectorAll('button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
-  mostrar(TOOLS.some(t=>t[0]===nome)?nome:'comparar');
+  mostrar(TOOLS.some(t=>t[0]===nome)?nome:'inicio');
 }
 function fecharFerramentas(){ if(stopTool) stopTool(); stopTool=null; tov.classList.remove('open'); document.body.style.overflow=''; if(location.hash.startsWith('#ferramentas')) history.replaceState(null,'',location.pathname); }
 function mostrar(k){
   if(k==='quiz'){ fecharFerramentas(); abrirQuiz(); return; }
   if(stopTool) stopTool(); stopTool=null; toolAtual=k;
   $('tlNav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
-  const T=TOOLS.find(t=>t[0]===k); const B=$('tlBody');
+  const B=$('tlBody');
+  if(k==='inicio'){ B.innerHTML=`<h2 class="tl-title">${ic('grid')} Ferramentas</h2>`+GRUPOS.map(([g,ks])=>`<h3>${g}</h3><div class="tl-cards">${ks.map(x=>{ const [,tt,i,d]=TOOLS.find(y=>y[0]===x); return `<button class="tl-card" data-t="${x}">${ic(i)}<span><b>${tt}</b><small>${d}</small></span></button>`; }).join('')}</div>`).join('');
+    B.querySelectorAll('.tl-card').forEach(b=>b.onclick=()=>mostrar(b.dataset.t)); B.scrollTop=0; history.replaceState(null,'','#ferramentas'); return; }
+  const T=TOOLS.find(t=>t[0]===k);
   B.innerHTML=`<h2 class="tl-title">${ic(T[2])} ${T[1]}</h2><div id="tlc"></div>`; B.scrollTop=0;
   history.replaceState(null,'','#ferramentas/'+k);
   stopTool = (IMPL[k]||(()=>{}))($('tlc')) || null;

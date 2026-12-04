@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script>try{if(localStorage.getItem('tema')==='claro')document.documentElement.classList.add('light')}catch(e){}</script>
 </head>
@@ -58,6 +58,8 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
   <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 2h6M10 2v6L4.5 18.5A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.8-2.5L14 8V2"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M11 12h2"/></symbol>
 </svg>
 <header class="top">
@@ -65,53 +67,56 @@
     <div class="logo" aria-hidden="true"><span>1</span><b>H</b></div>
     <div><h1>Tabela Periódica Interativa</h1><p class="sub">Distribuição eletrônica, formas estáveis, espectros e isótopos</p></div>
   </div>
+  <section class="modebar" id="modebar" aria-label="Modo de visualização">
+    <div class="seg" role="tablist" aria-label="Modo">
+      <button data-m="cat" class="on" role="tab">Categorias</button>
+      <button data-m="trend" role="tab">Tendências</button>
+      <button data-m="temp" role="tab">Temperatura</button>
+      <button data-m="stable" role="tab">Formas</button>
+      <button data-m="origin" role="tab">Origem</button>
+    </div>
+    <div class="zoom" aria-label="Tamanho da tabela"><button id="zmenos" class="btn icon" aria-label="Diminuir tabela"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><span id="zlbl">Tamanho: ajustado à tela</span><button id="zmais" class="btn icon" aria-label="Aumentar tabela"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+    <div class="sheet-only"><button id="cbBtn2" class="btn small" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Cores para daltonismo</button></div>
+  </section>
   <div class="actions">
     <input id="busca" type="search" placeholder="Buscar elemento" aria-label="Buscar elemento por nome, símbolo ou número atômico">
     <button id="toolsBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg> Ferramentas</button>
     <button id="quizBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg> Quiz</button>
-    <button id="tema" class="btn" aria-label="Alternar tema claro e escuro"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> Claro</button>
-    <button id="proj" class="btn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg> Projetor</button>
+    <button id="tema" class="btn icon" aria-label="Tema claro" title="Tema claro"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    <button id="cbBtn" class="btn icon" aria-pressed="false" aria-label="Cores para daltonismo" title="Cores para daltonismo"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+    <button id="proj" class="btn icon" aria-pressed="false" aria-label="Modo projetor" title="Modo projetor (letras maiores)"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg></button>
   </div>
 </header>
-
 <div class="sheet-backdrop" id="sheetBg"></div>
-<section class="modebar" id="modebar" aria-label="Modo de visualização">
-  <div class="seg" role="tablist" aria-label="Modo">
-    <button data-m="cat" class="on" role="tab">Categorias</button>
-    <button data-m="trend" role="tab">Tendências</button>
-    <button data-m="temp" role="tab">Temperatura</button>
-    <button data-m="stable" role="tab">Formas estáveis</button>
-    <button data-m="origin" role="tab">Origem</button>
-  </div>
-  <label class="sel" id="propWrap" hidden>Propriedade
-    <select id="cor">
-      <option value="r">Raio atômico</option>
-      <option value="en">Eletronegatividade</option>
-      <option value="ie">1ª energia de ionização</option>
-      <option value="d">Densidade</option>
-      <option value="mp">Ponto de fusão</option>
-      <option value="bp">Ponto de ebulição</option>
-      <option value="yr">Ano de descoberta</option>
-    </select>
-  </label>
-  <div class="zoom" aria-label="Tamanho da tabela"><button id="zmenos" class="btn icon" aria-label="Diminuir tabela"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><span>Tamanho</span><button id="zmais" class="btn icon" aria-label="Aumentar tabela"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
-</section>
 
-<div id="tempbar" class="tempbar" hidden>
-  <div class="trow">
-    <label for="temp">Temperatura: <b id="tval">25 °C</b> <span id="tk" class="muted"></span></label>
-    <div class="presets">
-      <button data-t="-273">Zero absoluto</button><button data-t="-196">N₂ líquido</button><button data-t="0">Gelo</button>
-      <button data-t="25">Ambiente</button><button data-t="100">Água ferve</button><button data-t="1538">Ferro funde</button><button data-t="5500">Superfície do Sol</button>
-    </div>
+<div class="ctx">
+  <div class="legend" id="legenda"></div>
+  <div class="scale" id="escala" hidden>
+    <label class="sel" id="propWrap">Propriedade
+      <select id="cor">
+        <option value="r">Raio atômico</option>
+        <option value="en">Eletronegatividade</option>
+        <option value="ie">1ª energia de ionização</option>
+        <option value="d">Densidade</option>
+        <option value="mp">Ponto de fusão</option>
+        <option value="bp">Ponto de ebulição</option>
+        <option value="yr">Ano de descoberta</option>
+      </select>
+    </label>
+    <span id="smin"></span><div class="bar"></div><span id="smax"></span><span id="sunit" class="muted"></span>
   </div>
-  <input id="temp" type="range" min="-273" max="6000" step="1" value="25" aria-label="Temperatura em graus Celsius">
-  <div class="muted small" id="tcount"></div>
+  <div id="tempbar" class="tempbar" hidden>
+    <div class="trow">
+      <label for="temp">Temperatura: <b id="tval">25 °C</b> <span id="tk" class="muted"></span></label>
+      <div class="presets">
+        <button data-t="-273">Zero absoluto</button><button data-t="-196">N₂ líquido</button><button data-t="0">Gelo</button>
+        <button data-t="25">Ambiente</button><button data-t="100">Água ferve</button><button data-t="1538">Ferro funde</button><button data-t="5500">Superfície do Sol</button>
+      </div>
+    </div>
+    <input id="temp" type="range" min="-273" max="6000" step="1" value="25" aria-label="Temperatura em graus Celsius">
+    <div class="muted small" id="tcount"></div>
+  </div>
 </div>
-<div class="legend" id="legenda"></div>
-<div class="scale" id="escala" hidden><span id="smin"></span><div class="bar"></div><span id="smax"></span><span id="sunit" class="muted"></span></div>
-<p class="info-orig">Cada casa mostra a principal fonte cósmica do elemento presente no Sistema Solar; quando duas fontes contribuem de forma parecida, a casa aparece dividida. Classificação aproximada, nas categorias de J. A. Johnson (<i>Science</i>, 2019).</p>
-<p class="info-mode">Cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm (H₂, O₂, S₈, P₄, metais em rede cristalina); a cor indica o estado físico. CCC = cúbica de corpo centrado · CFC = cúbica de faces centradas · HC = hexagonal compacta · CS = cúbica simples.</p>
 
 <main class="wrap"><div class="table" id="tabela">
   <div class="preview" id="preview" aria-live="polite"></div>
@@ -137,12 +142,12 @@
     <button class="close" id="fechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="head" id="cab"></div>
     <nav class="ftabs" id="ftabs" role="tablist">
-      <button data-tab="estrutura" class="on">Estrutura</button>
-      <button data-tab="eletrons">Elétrons</button>
-      <button data-tab="props">Propriedades</button>
-      <button data-tab="isotopos">Isótopos</button>
-      <button data-tab="origem">Origem</button>
-      <button data-tab="sobre">Sobre</button>
+      <button data-tab="estrutura" class="on"><svg class="ic" aria-hidden="true"><use href="#i-molecule"/></svg><span>Estrutura</span></button>
+      <button data-tab="eletrons"><svg class="ic" aria-hidden="true"><use href="#i-atom"/></svg><span>Elétrons</span></button>
+      <button data-tab="props"><svg class="ic" aria-hidden="true"><use href="#i-columns"/></svg><span>Propriedades</span></button>
+      <button data-tab="isotopos"><svg class="ic" aria-hidden="true"><use href="#i-nucleus"/></svg><span>Isótopos</span></button>
+      <button data-tab="origem"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>Origem</span></button>
+      <button data-tab="sobre"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Sobre</span></button>
     </nav>
 
     <div class="pane" data-pane="estrutura">
