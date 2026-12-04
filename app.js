@@ -575,6 +575,9 @@ function setTab(t){
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);
   if(t==='props' && atual) espectro(atual);
   if(t==='sobre' && atual) mostrarFotos(atual);
+  if(t==='sobre' && atual){ const ex=window.experimentosDoElemento?experimentosDoElemento(atual.s):[]; const bx=$('exEl');
+    bx.innerHTML=ex.length?`<div class="exp-mini">${ex.map(x=>`<button class="btn small" data-id="${x.id}">${ic('beaker')} ${x.t}</button>`).join('')}</div>`:'<div class="muted small">Ainda não há experimentos com este elemento.</div>';
+    bx.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ fechar(); abrirExperimento(b.dataset.id); }); }
   if(t!=='eletrons') pauParar();
 }
 document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -989,8 +992,9 @@ function rotear(){
   const h=decodeURIComponent(location.hash.slice(1)).trim();
   if(!h){ if(ov.classList.contains('open')) fechar(); return; }
   if(h.toLowerCase()==='quiz'){ abrirQuiz(); return; }
-  if(h.startsWith('ferramentas')){ if(window.abrirFerramentas) abrirFerramentas(h.split('/')[1]); return; }
+  if(h.startsWith('ferramentas')){ if(window.abrirFerramentas){ window._expSub=h.split('/')[2]||null; abrirFerramentas(h.split('/')[1]); } return; }
   const e = bySym[h.toLowerCase()] || EL[(+h)-1] || EL.find(x=>norm(x.n)===norm(h));
+  if(e && $('tov') && $('tov').classList.contains('open') && window.fecharFerramentas) fecharFerramentas();
   if(e && atual!==e) abrir(e.Z,true);
 }
 window.addEventListener('hashchange',rotear);

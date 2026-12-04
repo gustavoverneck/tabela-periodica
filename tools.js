@@ -99,12 +99,13 @@ const TOOLS=[
   ['bohr','Modelo de Bohr animado','orbit','Saltos do elétron e espectro'],
   ['entalpia','Entalpia de reação','thermo','Lei de Hess e energia de ligação'],
   ['enem','Questões estilo Enem','clipboard','Questões originais comentadas'],
+  ['experimentos','Experimentos','beaker','Roteiros por conteúdo, com segurança'],
   ['desafio','Desafio de 60 segundos','timer','Quantos você acerta?'],
   ['atividade','Atividade para imprimir','print','Tabela para completar'],
   ['qr','QR code para a turma','qr','Abra o site no celular'],
   ['quiz','Quiz','help','Perguntas com explicação']
 ];
-const GRUPOS=[['Física',['fotoeletrico','bohr','hidrogenio','ligacao','decaimento','chama','graficos']],['Química',['comparar','moleculas','ligacoes','massa','balancear','esteq','entalpia']],['Sala de aula',['enem','desafio','quiz','atividade','qr']]];
+const GRUPOS=[['Física',['fotoeletrico','bohr','hidrogenio','ligacao','decaimento','chama','graficos']],['Química',['comparar','moleculas','ligacoes','massa','balancear','esteq','entalpia']],['Sala de aula',['experimentos','enem','desafio','quiz','atividade','qr']]];
 const tov=$('tov'); let stopTool=null, toolAtual=null;
 function abrirFerramentas(nome){
   if(ov.classList.contains('open')) fechar();
@@ -130,6 +131,7 @@ function mostrar(k){
 }
 window.abrirFerramentas=abrirFerramentas;
 $('toolsBtn').onclick=()=>abrirFerramentas(toolAtual);
+$('expBtn').onclick=()=>abrirFerramentas('experimentos');
 $('bbTools').onclick=()=>{ document.body.classList.remove('sheet-open'); abrirFerramentas(toolAtual); };
 $('tfechar').onclick=fecharFerramentas;
 tov.onclick=ev=>{ if(ev.target===tov) fecharFerramentas(); };
@@ -858,8 +860,56 @@ IMPL.enem=function(B){
   $('enA').onchange=filtra; filtra();
 };
 
+
+// ---------- 19. Experimentos ----------
+const NIV={dif:['','Fácil','Média','Difícil'],perigo:['','Baixo','Médio','Alto']};
+const nivel=(tipo,n)=>`<span class="lvl ${tipo} n${n}" title="${tipo==='dif'?'Dificuldade':'Perigo'}: ${NIV[tipo][n]}">${tipo==='dif'?'Dificuldade':'Perigo'}: <b>${NIV[tipo][n]}</b> <i>${[1,2,3].map(k=>`<s class="${k<=n?'on':''}"></s>`).join('')}</i></span>`;
+function roteiroHTML(x,imp){
+  return `<h2 class="${imp?'pr-t':'tl-title'}">${imp?'':ic('beaker')+' '}${x.t}</h2>
+    <div class="exp-meta">${nivel('dif',x.dif)}${nivel('perigo',x.perigo)}<span class="lvl">${x.quem==='professor'?'Demonstração pelo professor':'Alunos em grupo'}</span><span class="lvl">≈ ${x.min} min</span><span class="lvl">${x.c}</span></div>
+    <h3>Objetivo</h3><p>${x.obj}</p>
+    <div class="exp-cols"><div><h3>Materiais</h3><ul>${x.mat.map(m=>`<li>${m}</li>`).join('')}</ul></div>
+    <div><h3>Procedimento</h3><ol>${x.proc.map(m=>`<li>${m}</li>`).join('')}</ol></div></div>
+    <h3>O que acontece</h3><p>${x.exp}</p><div class="eqres exp-eq">${x.eq}</div>
+    <div class="exp-seg"><h3>${imp?'':ic('alert')+' '}Segurança</h3><ul>${x.seg.map(m=>`<li>${m}</li>`).join('')}</ul></div>`;
+}
+IMPL.experimentos=function(B){
+  const X=window.EXPERIMENTOS||[]; const conts=[...new Set(X.map(x=>x.c))];
+  B.innerHTML=`<div class="exp-aviso">${ic('alert')}<div><b>Antes de qualquer experimento:</b> teste o roteiro sozinho antes da aula, siga as normas de segurança da escola, use óculos de proteção, trabalhe em local ventilado, mantenha um balde de areia ou extintor por perto e use sempre as menores quantidades possíveis. Os níveis de perigo são uma orientação, não substituem a avaliação do professor.</div></div>
+    <div class="row" style="margin-top:0">
+      <label class="sel">Conteúdo <select id="exC"><option value="">Todos</option>${conts.map(c=>`<option>${c}</option>`).join('')}</select></label>
+      <label class="sel">Dificuldade <select id="exD"><option value="">Qualquer</option><option value="1">Fácil</option><option value="2">Média</option><option value="3">Difícil</option></select></label>
+      <label class="sel">Perigo até <select id="exP"><option value="3">Qualquer</option><option value="1">Baixo</option><option value="2">Médio</option></select></label>
+      <label class="sel">Quem faz <select id="exQ"><option value="">Todos</option><option value="alunos">Alunos</option><option value="professor">Professor</option></select></label>
+    </div><div id="exLista"></div>`;
+  const lista=()=>{
+    const c=$('exC').value, d=$('exD').value, p=+$('exP').value, q=$('exQ').value;
+    const f=X.filter(x=>(!c||x.c===c)&&(!d||x.dif===+d)&&x.perigo<=p&&(!q||x.quem===q));
+    const grupos=[...new Set(f.map(x=>x.c))];
+    $('exLista').innerHTML=f.length?grupos.map(g=>`<h3 class="exp-g">${g}</h3><div class="exp-cards">${f.filter(x=>x.c===g).map(x=>`<button class="exp-card" data-id="${x.id}"><b>${x.t}</b><span class="muted small">${x.obj}</span><span class="exp-meta">${nivel('dif',x.dif)}${nivel('perigo',x.perigo)}</span><span class="muted small">${x.quem==='professor'?'Demonstração pelo professor':'Alunos em grupo'} · ≈ ${x.min} min</span></button>`).join('')}</div>`).join(''):'<p class="muted">Nenhum experimento com esses filtros.</p>';
+    $('exLista').querySelectorAll('.exp-card').forEach(b=>b.onclick=()=>detalhe(b.dataset.id));
+  };
+  const detalhe=id=>{ const x=X.find(y=>y.id===id); B.scrollTop=0; $('tlBody').scrollTop=0;
+    B.innerHTML=`<div class="row" style="margin-top:0"><button class="btn small" id="exVolta">${ic('arrow')} Voltar à lista</button><button class="btn small" id="exImp">${ic('print')} Imprimir roteiro</button>${x.tool?`<button class="btn small" id="exTool">${ic(TOOLS.find(y=>y[0]===x.tool)[2])} ${TOOLS.find(y=>y[0]===x.tool)[1]}</button>`:''}</div>
+      <div class="exp-det">${roteiroHTML(x,false)}<h3>Elementos envolvidos</h3><div class="chips-el">${x.el.map(s=>`<button data-s="${s}" style="--c:var(${CATS[bySymExact[s].c][1]})">${s}</button>`).join('')}</div></div>`;
+    $('exVolta').querySelector('.ic').style.transform='rotate(180deg)';
+    $('exVolta').onclick=()=>{ IMPL.experimentos(B); };
+    $('exImp').onclick=()=>{ $('printArea').innerHTML=`<div class="proteiro">${roteiroHTML(x,true)}<p class="pr-rod">Tabela Periódica Interativa · gustavoverneck.github.io/tabela-periodica</p></div>`; window.print(); };
+    if(x.tool) $('exTool').onclick=()=>mostrar(x.tool);
+    B.querySelectorAll('.chips-el button').forEach(b=>b.onclick=()=>verEl(bySymExact[b.dataset.s].Z));
+    history.replaceState(null,'','#ferramentas/experimentos/'+id);
+  };
+  ['exC','exD','exP','exQ'].forEach(id=>$(id).onchange=lista);
+  lista();
+  const sub=window._expSub; window._expSub=null; if(sub && X.some(x=>x.id===sub)) detalhe(sub);
+  window._expDetalhe=detalhe;
+};
+window.experimentosDoElemento=s=>(window.EXPERIMENTOS||[]).filter(x=>x.el.includes(s));
+window.fecharFerramentas=fecharFerramentas;
+window.abrirExperimento=id=>{ abrirFerramentas('experimentos'); setTimeout(()=>window._expDetalhe&&window._expDetalhe(id),0); };
+
 previewInicial();
 // abre direto se a página carregar com #ferramentas/...
 const h=decodeURIComponent(location.hash.slice(1));
-if(h.startsWith('ferramentas')) abrirFerramentas(h.split('/')[1]);
+if(h.startsWith('ferramentas')){ window._expSub=h.split('/')[2]||null; abrirFerramentas(h.split('/')[1]); }
 })();
