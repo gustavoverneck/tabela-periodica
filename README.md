@@ -22,7 +22,7 @@ Site estático para o GitHub Pages, sem dependências externas. Publicado em
 - **Estado físico × temperatura**: um controle deslizante de −273 °C a 6000 °C.
 - **Quiz** com níveis e tipos de pergunta.
 - **Elemento do dia** no espaço vazio da tabela e **íons comuns** (com configuração eletrônica) na ficha de cada elemento.
-- **Ferramentas** (botão no topo ou `#ferramentas/nome`): comparar elementos · gráficos de tendências × Z · teste de chama · átomo de hidrogênio (níveis e transições) · energia de ligação nuclear por núcleon · séries radioativas e simulação de meia-vida · montar moléculas (geometria e polaridade) · calculadora de massa molar · balanceamento de equações · estequiometria (com reagente limitante e rendimento) · tipos de ligação · desafio de 60 segundos · atividade para imprimir · QR code para a turma.
+- **Ferramentas** (botão no topo ou `#ferramentas/nome`): comparar elementos · gráficos de tendências × Z · teste de chama · átomo de hidrogênio (níveis e transições) · energia de ligação nuclear por núcleon · séries radioativas e simulação de meia-vida · montar moléculas (geometria e polaridade) · calculadora de massa molar · balanceamento de equações · estequiometria (com reagente limitante e rendimento) · tipos de ligação · entalpia de reação (Lei de Hess e energias de ligação, com diagrama de energia) · efeito fotoelétrico · modelo de Bohr animado · questões originais no estilo do Enem · desafio de 60 segundos · atividade para imprimir · QR code para a turma.
 - **Modo projetor**, com letras grandes e alto contraste.
 - **Link direto** para cada elemento: `.../#Fe`, `.../#Au`, ou `.../#quiz` para abrir o quiz.
 - **PWA**: pode ser instalado no celular e funciona offline depois da primeira visita.

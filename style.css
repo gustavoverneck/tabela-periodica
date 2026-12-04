@@ -425,3 +425,19 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r2);background:#fff;display:block}
 .fotos figure.principal img{aspect-ratio:auto;max-height:340px;object-fit:contain;background:var(--panel2)}
 .fotos figcaption{font-size:.7rem;color:var(--mut);line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ===== Física moderna e termoquímica ===== */
+.fewrap,.bhwrap{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start;margin-top:10px}
+#feCv{width:100%;height:300px;border-radius:var(--r3);background:#07080d;display:block}
+#feGr{width:100%;height:170px;display:block;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2)}
+#bhCv{width:100%;height:340px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--r3)}
+#bhSp{width:100%;height:70px;display:block;border-radius:var(--r2);margin-top:4px}
+.ehwrap{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start;margin-top:8px}
+#ehSvg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2)}
+.enopts{display:flex;flex-direction:column;gap:8px}
+.enopts button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:var(--r2);padding:11px 12px;font:500 .98rem var(--fb);cursor:pointer;text-align:left;display:flex;gap:10px}
+.enopts button b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;font-size:.8rem}
+.enopts button:hover{border-color:var(--mut)}
+.enopts button.ok{background:#2b8a3e;border-color:#2b8a3e;color:#fff}.enopts button.bad{background:#c92a2a;border-color:#c92a2a;color:#fff}
+.enopts button.ok b,.enopts button.bad b{background:rgba(255,255,255,.25)}
+@media (max-width:860px){.fewrap,.bhwrap,.ehwrap{grid-template-columns:1fr}#feCv{height:240px}#bhCv{height:300px}}

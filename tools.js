@@ -95,12 +95,16 @@ const TOOLS=[
   ['balancear','Balancear equações','scale','Conservação dos átomos'],
   ['esteq','Estequiometria','flask','Massa, mol e reagente limitante'],
   ['ligacoes','Tipos de ligação','link','Iônica, covalente ou metálica'],
+  ['fotoeletrico','Efeito fotoelétrico','zap','Fótons arrancando elétrons'],
+  ['bohr','Modelo de Bohr animado','orbit','Saltos do elétron e espectro'],
+  ['entalpia','Entalpia de reação','thermo','Lei de Hess e energia de ligação'],
+  ['enem','Questões estilo Enem','clipboard','Questões originais comentadas'],
   ['desafio','Desafio de 60 segundos','timer','Quantos você acerta?'],
   ['atividade','Atividade para imprimir','print','Tabela para completar'],
   ['qr','QR code para a turma','qr','Abra o site no celular'],
   ['quiz','Quiz','help','Perguntas com explicação']
 ];
-const GRUPOS=[['Física',['hidrogenio','ligacao','decaimento','chama','graficos']],['Química',['comparar','moleculas','ligacoes','massa','balancear','esteq']],['Sala de aula',['desafio','quiz','atividade','qr']]];
+const GRUPOS=[['Física',['fotoeletrico','bohr','hidrogenio','ligacao','decaimento','chama','graficos']],['Química',['comparar','moleculas','ligacoes','massa','balancear','esteq','entalpia']],['Sala de aula',['enem','desafio','quiz','atividade','qr']]];
 const tov=$('tov'); let stopTool=null, toolAtual=null;
 function abrirFerramentas(nome){
   if(ov.classList.contains('open')) fechar();
@@ -644,6 +648,214 @@ IMPL.ligacoes=function(B){
   $('lgA').oninput=$('lgB').oninput=go; [$('lgA'),$('lgB')].forEach(i=>i.onfocus=()=>i.select());
   B.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{ const A=bySymExact[x.dataset.a], C=bySymExact[x.dataset.b]; $('lgA').value=`${A.s} — ${A.n}`; $('lgB').value=`${C.s} — ${C.n}`; go(); });
   go();
+};
+
+
+// ---------- 15. Efeito fotoelétrico ----------
+const PHI=[['Cs','Césio',2.1],['K','Potássio',2.3],['Na','Sódio',2.3],['Li','Lítio',2.9],['Ca','Cálcio',2.9],['Mg','Magnésio',3.7],['Al','Alumínio',4.1],['Zn','Zinco',4.3],['Fe','Ferro',4.5],['Cu','Cobre',4.7],['Ag','Prata',4.7],['Au','Ouro',5.1],['Pt','Platina',5.6]];
+const HC=1239.84198, H_EV=4.135667696e-15, ME=9.1093837e-31, QE=1.602176634e-19;
+IMPL.fotoeletrico=function(B){
+  B.innerHTML=`<div class="row" style="margin-top:0"><label class="sel">Metal <select id="feM">${PHI.map(([s,n,p],i)=>`<option value="${i}" ${s==='Zn'?'selected':''}>${n} (φ ≈ ${fmtN(p,1)} eV)</option>`).join('')}</select></label></div>
+    <div class="row"><label class="sel" style="flex:1;min-width:240px">Comprimento de onda <input type="range" id="feL" min="150" max="750" value="450" style="flex:1"> <b id="feLv"></b></label>
+      <label class="sel" style="flex:1;min-width:200px">Intensidade <input type="range" id="feI" min="0" max="100" value="60" style="flex:1"> <b id="feIv"></b></label></div>
+    <div class="fewrap"><canvas id="feCv"></canvas><div><div id="feOut"></div><canvas id="feGr"></canvas></div></div>
+    <p class="muted small">Einstein (1905): a luz chega em pacotes, os fótons, com energia E = h·f = h·c/λ. Um elétron só escapa se um único fóton tiver energia maior que a função trabalho φ do metal; o que sobra vira energia cinética: K<sub>máx</sub> = h·f − φ. A intensidade muda só a quantidade de elétrons, nunca a energia de cada um. Funções trabalho são valores típicos: variam com o estado da superfície.</p>`;
+  const cv=$('feCv'), ctx=cv.getContext('2d'); let fot=[], ele=[], raf=null, acc=0;
+  const st=()=>{ const [s,n,phi]=PHI[+$('feM').value]; const lam=+$('feL').value, I=+$('feI').value; const E=HC/lam, K=E-phi; return {s,n,phi,lam,I,E,K}; };
+  const info=()=>{ const o=st(); $('feLv').textContent=`${o.lam} nm`; $('feIv').textContent=`${o.I}%`;
+    const reg=o.lam<380?'ultravioleta':o.lam<=780?'visível':'infravermelho'; const f=o.E/H_EV;
+    const sai=o.K>0;
+    $('feOut').innerHTML=`<dl class="props"><dt>Luz</dt><dd>${o.lam} nm (${reg}) · f = ${fmtN(f/1e14,2)} × 10¹⁴ Hz</dd><dt>Energia do fóton</dt><dd>${fmtN(o.E,2)} eV</dd><dt>Função trabalho</dt><dd>${fmtN(o.phi,1)} eV (${o.n})</dd>
+      <dt>Frequência de corte</dt><dd>${fmtN(o.phi/H_EV/1e14,2)} × 10¹⁴ Hz (λ = ${fmtN(HC/o.phi,0)} nm)</dd>
+      <dt>Elétrons</dt><dd class="${sai?'okc':'badc'}">${sai?'são emitidos':'não são emitidos'}</dd>
+      ${sai?`<dt>K<sub>máx</sub></dt><dd>${fmtN(o.K,2)} eV</dd><dt>Velocidade máx.</dt><dd>${fmtN(Math.sqrt(2*o.K*QE/ME)/1e3,0)} km/s</dd><dt>Potencial de corte</dt><dd>${fmtN(o.K,2)} V</dd>`:''}</dl>`;
+    // gráfico K × f
+    const g=$('feGr'), x=g.getContext('2d'), dpr=devicePixelRatio||1, W=g.clientWidth||320, H=170; g.width=W*dpr; g.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H);
+    const css=getComputedStyle(document.documentElement); const L=34,Bt=26, X=v=>L+v/20*(W-L-8), Y=k=>8+(1-k/6)*(H-8-Bt);
+    x.strokeStyle=css.getPropertyValue('--line'); x.fillStyle=css.getPropertyValue('--mut'); x.font='11px Inter,system-ui'; x.textAlign='center';
+    for(let v=0;v<=20;v+=5){ x.beginPath(); x.moveTo(X(v),8); x.lineTo(X(v),H-Bt); x.stroke(); x.fillText(v,X(v),H-Bt+13); } x.fillText('f (10¹⁴ Hz)',(L+W)/2,H-2);
+    x.textAlign='right'; for(let k=0;k<=6;k+=2){ x.fillText(k,L-4,Y(k)+4); }
+    const f0=o.phi/H_EV/1e14; x.strokeStyle=css.getPropertyValue('--accent'); x.lineWidth=2.5; x.beginPath(); x.moveTo(X(f0),Y(0)); x.lineTo(X(20),Y(Math.min(6,(20e14*H_EV)-o.phi))); x.stroke(); x.lineWidth=1;
+    x.fillStyle=css.getPropertyValue('--txt'); x.textAlign='left'; x.fillText('K = h·f − φ',X(f0)+6,Y(0)-6);
+    const fc=f/1e14; if(fc<=20){ x.fillStyle=o.K>0?'#2f9e44':'#e03131'; x.beginPath(); x.arc(X(fc),Y(Math.max(0,Math.min(6,o.K))),5,0,7); x.fill(); }
+  };
+  const loop=()=>{
+    const dpr=devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight; if(W){ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;} ctx.setTransform(dpr,0,0,dpr,0,0);
+      const o=st(); const cor=o.lam>=380?wl2rgb(o.lam):'#b197fc';
+      ctx.fillStyle='#07080d'; ctx.fillRect(0,0,W,H);
+      const px=W*0.3, cx=W*0.85;
+      ctx.fillStyle='#8a8f9c'; ctx.fillRect(px-8,40,16,H-80); ctx.fillStyle='#c9cdd6'; ctx.font='600 12px Inter,system-ui'; ctx.textAlign='center'; ctx.fillText(o.n,px,32);
+      ctx.fillStyle='#565b67'; ctx.fillRect(cx-5,40,10,H-80); ctx.fillStyle='#9aa1ab'; ctx.fillText('coletor',cx,32);
+      ctx.fillStyle='#ffd43b'; ctx.beginPath(); ctx.arc(30,30,12,0,7); ctx.fill();
+      acc+=o.I/100*0.9; while(acc>=1){ acc--; fot.push({x:40,y:36,tx:px-8,ty:60+Math.random()*(H-120),t:0}); }
+      fot.forEach(p=>{ p.t+=0.02; const xx=p.x+(p.tx-p.x)*p.t, yy=p.y+(p.ty-p.y)*p.t; const ang=Math.atan2(p.ty-p.y,p.tx-p.x);
+        ctx.strokeStyle=cor; ctx.lineWidth=2; ctx.beginPath(); for(let k=0;k<14;k++){ const d=k*1.6; const wx=xx-Math.cos(ang)*d - Math.sin(ang)*Math.sin(k*1.1)*3, wy=yy-Math.sin(ang)*d + Math.cos(ang)*Math.sin(k*1.1)*3; k?ctx.lineTo(wx,wy):ctx.moveTo(wx,wy); } ctx.stroke();
+        if(p.t>=1 && o.K>0){ const v=0.8+Math.sqrt(o.K)*1.6*Math.random(); ele.push({x:px+10,y:p.ty,vx:v,vy:(Math.random()-.5)*.6}); } });
+      fot=fot.filter(p=>p.t<1);
+      ctx.fillStyle='#74c0fc'; ele.forEach(e=>{ e.x+=e.vx; e.y+=e.vy; ctx.beginPath(); ctx.arc(e.x,e.y,3.5,0,7); ctx.fill(); }); ele=ele.filter(e=>e.x<cx-6);
+      ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font='11px Inter,system-ui'; ctx.textAlign='left'; ctx.fillText(o.K>0?'elétrons emitidos':'nenhum elétron: fótons com pouca energia',px+16,H-14);
+    }
+    raf=requestAnimationFrame(loop);
+  };
+  ['feM','feL','feI'].forEach(id=>$(id).oninput=info);
+  info(); loop();
+  return ()=>cancelAnimationFrame(raf);
+};
+
+// ---------- 16. Modelo de Bohr animado ----------
+IMPL.bohr=function(B){
+  B.innerHTML=`<div class="row" style="margin-top:0"><span class="muted small">Excitar até:</span>${[2,3,4,5,6].map(n=>`<button class="btn small" data-n="${n}">n = ${n}</button>`).join('')}
+    <button class="btn small" id="bhDown">${ic('arrow')} Emitir (descer)</button><button class="btn small" id="bhAuto">${ic('play')} Automático</button><button class="btn small" id="bhLimpa">${ic('rotate')} Limpar espectro</button></div>
+    <div class="bhwrap"><canvas id="bhCv"></canvas><div><div id="bhOut" class="muted"></div></div></div>
+    <div class="lbl">Espectro de emissão observado (as linhas se acumulam)</div><canvas id="bhSp" height="70"></canvas><div class="muted small" id="bhCnt"></div>
+    <p class="muted small">No modelo de Bohr (1913) o elétron só ocupa órbitas permitidas, com raio rₙ = n²·a₀ e energia Eₙ = −13,6/n² eV. Ao absorver um fóton com a energia exata ele sobe; ao descer, emite um fóton com ΔE = h·f. As quedas para n = 2 (série de Balmer) dão as linhas visíveis do hidrogênio; para n = 1 (Lyman) são ultravioleta e para n = 3 (Paschen), infravermelho.</p>`;
+  const cv=$('bhCv'), ctx=cv.getContext('2d'); let n=1, ang=0, alvo=null, fotons=[], linhas=[], auto=false, raf=null, espera=0, cont={uv:0,vis:0,ir:0};
+  const E=k=>-13.5984/(k*k), R=k=>16+k*k*3.6;
+  const reg=l=>l<380?'uv':l<=780?'vis':'ir';
+  const emitir=(a,b)=>{ const lam=HC/(E(a)-E(b)); fotons.push({a:ang,r:R(a),lam,t:0}); linhas.push(lam); cont[reg(lam)]++; desenhaSp();
+    $('bhOut').innerHTML=`Emissão <b>n = ${a} → ${b}</b>: ΔE = ${fmtN(E(a)-E(b),2)} eV, λ = ${fmtN(lam,1)} nm (${{uv:'ultravioleta',vis:'visível',ir:'infravermelho'}[reg(lam)]}).`; };
+  const desce=()=>{ if(n<=1) return; const b=auto?1+Math.floor(Math.random()*(n-1)):n-1; emitir(n,b); n=b; };
+  const sobe=k=>{ if(k<=n) return; $('bhOut').innerHTML=`Absorção <b>n = ${n} → ${k}</b>: o átomo absorve um fóton de ${fmtN(E(k)-E(n),2)} eV (λ = ${fmtN(HC/(E(k)-E(n)),1)} nm).`; n=k; };
+  const desenhaSp=()=>{ const c=$('bhSp'), x=c.getContext('2d'), dpr=devicePixelRatio||1, W=c.clientWidth||400, H=70; c.width=W*dpr; c.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0);
+    x.fillStyle='#05060a'; x.fillRect(0,0,W,H); const X=l=>(l-380)/400*W;
+    linhas.filter(l=>l>=380&&l<=780).forEach(l=>{ const c2=wl2rgb(l); x.globalAlpha=.85; x.shadowColor=c2; x.shadowBlur=8; x.fillStyle=c2; x.fillRect(X(l)-1.5,4,3,H-20); });
+    x.globalAlpha=1; x.shadowBlur=0; x.fillStyle='rgba(255,255,255,.7)'; x.font='10px Inter,system-ui'; x.textAlign='center'; [400,500,600,700].forEach(l=>x.fillText(l+' nm',X(l),H-3));
+    $('bhCnt').textContent=`Fótons emitidos: ${cont.vis} visíveis · ${cont.uv} ultravioleta (não vistos) · ${cont.ir} infravermelho (não vistos)`; };
+  const loop=()=>{
+    const dpr=devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight; if(W){ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;} ctx.setTransform(dpr,0,0,dpr,0,0);
+      const css=getComputedStyle(document.documentElement); ctx.clearRect(0,0,W,H); const cx=W/2, cy=H/2, s=Math.min(W,H)/2/(R(6)+10);
+      for(let k=1;k<=6;k++){ ctx.strokeStyle=k===n?css.getPropertyValue('--accent'):css.getPropertyValue('--line'); ctx.lineWidth=k===n?2:1; ctx.beginPath(); ctx.arc(cx,cy,R(k)*s,0,7); ctx.stroke();
+        ctx.fillStyle=css.getPropertyValue('--mut'); ctx.font='11px Inter,system-ui'; ctx.fillText('n='+k,cx+R(k)*s*0.71+3,cy-R(k)*s*0.71-3); }
+      ctx.fillStyle='#ff6b6b'; ctx.beginPath(); ctx.arc(cx,cy,7,0,7); ctx.fill();
+      ang+=0.05/(n*n*0.6); const ex=cx+Math.cos(ang)*R(n)*s, ey=cy+Math.sin(ang)*R(n)*s;
+      ctx.fillStyle='#74c0fc'; ctx.beginPath(); ctx.arc(ex,ey,6,0,7); ctx.fill();
+      fotons.forEach(f=>{ f.t+=0.012; const d=(f.r*s)+f.t*Math.max(W,H); const a=f.a; const c=f.lam>=380&&f.lam<=780?wl2rgb(f.lam):(f.lam<380?'#b197fc':'#ff8787');
+        ctx.strokeStyle=c; ctx.lineWidth=2.5; ctx.beginPath(); for(let k=0;k<26;k++){ const dd=d-k*2.2; const px=cx+Math.cos(a)*dd - Math.sin(a)*Math.sin(k*.9)*4, py=cy+Math.sin(a)*dd + Math.cos(a)*Math.sin(k*.9)*4; k?ctx.lineTo(px,py):ctx.moveTo(px,py); } ctx.stroke(); });
+      fotons=fotons.filter(f=>f.t<1);
+      if(auto){ espera--; if(espera<=0){ if(n===1) sobe(2+Math.floor(Math.random()*5)); else desce(); espera=60; } }
+    }
+    raf=requestAnimationFrame(loop);
+  };
+  B.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>sobe(+b.dataset.n));
+  $('bhDown').onclick=desce;
+  $('bhAuto').onclick=()=>{ auto=!auto; $('bhAuto').innerHTML=auto?ic('pause')+' Pausar':ic('play')+' Automático'; espera=0; };
+  $('bhLimpa').onclick=()=>{ linhas=[]; cont={uv:0,vis:0,ir:0}; desenhaSp(); };
+  $('bhOut').textContent='O elétron está no estado fundamental (n = 1). Escolha um nível para excitá-lo.';
+  desenhaSp(); loop();
+  return ()=>cancelAnimationFrame(raf);
+};
+
+// ---------- 17. Entalpia de reação ----------
+// Entalpias padrão de formação (kJ/mol, 25 °C e 1 bar), valores de tabelas termodinâmicas usuais, arredondados.
+const DHF={H2O:[['líquida',-285.8],['gasosa',-241.8]],CO2:[['gasoso',-393.5]],CO:[['gasoso',-110.5]],CH4:[['gasoso',-74.8]],C2H6:[['gasoso',-84.0]],C3H8:[['gasoso',-103.8]],C4H10:[['gasoso',-125.6]],
+  C2H4:[['gasoso',52.4]],C2H2:[['gasoso',226.7]],C6H6:[['líquido',49.0]],CH3OH:[['líquido',-238.7]],CH4O:[['líquido',-238.7]],C2H5OH:[['líquido',-277.7]],C2H6O:[['líquido',-277.7]],C6H12O6:[['sólida',-1273.3]],
+  NH3:[['gasosa',-46.1]],NO:[['gasoso',90.3]],NO2:[['gasoso',33.2]],N2O4:[['gasoso',9.2]],SO2:[['gasoso',-296.8]],SO3:[['gasoso',-395.7]],H2S:[['gasoso',-20.6]],HCl:[['gasoso',-92.3]],HF:[['gasoso',-271.1]],
+  NaCl:[['sólido',-411.2]],NaOH:[['sólido',-425.6]],CaCO3:[['sólido',-1206.9]],CaO:[['sólido',-635.1]],'Ca(OH)2':[['sólido',-986.1]],Fe2O3:[['sólido',-824.2]],Al2O3:[['sólido',-1675.7]],MgO:[['sólido',-601.6]],
+  H2SO4:[['líquido',-814.0]],HNO3:[['líquido',-174.1]],O3:[['gasoso',142.7]],KCl:[['sólido',-436.5]],KClO3:[['sólido',-397.7]],CuO:[['sólido',-157.3]],ZnO:[['sólido',-350.5]],H2O2:[['líquida',-187.8]]};
+const BE={'H–H':436,'O=O':498,'N≡N':945,'F–F':158,'Cl–Cl':243,'Br–Br':193,'I–I':151,'H–F':567,'H–Cl':432,'H–Br':366,'H–I':298,'O–H':463,'N–H':391,'C–H':413,'C–C':348,'C=C':614,'C≡C':839,'C–O':358,'C=O':799,'C–Cl':328,'O–O':146,'C≡N':891};
+const LIG={H2:{'H–H':1},O2:{'O=O':1},N2:{'N≡N':1},F2:{'F–F':1},Cl2:{'Cl–Cl':1},Br2:{'Br–Br':1},I2:{'I–I':1},HF:{'H–F':1},HCl:{'H–Cl':1},HBr:{'H–Br':1},HI:{'H–I':1},
+  H2O:{'O–H':2},NH3:{'N–H':3},CH4:{'C–H':4},CO2:{'C=O':2},C2H6:{'C–C':1,'C–H':6},C2H4:{'C=C':1,'C–H':4},C2H2:{'C≡C':1,'C–H':2},C3H8:{'C–C':2,'C–H':8},
+  CH3OH:{'C–H':3,'C–O':1,'O–H':1},CH4O:{'C–H':3,'C–O':1,'O–H':1},C2H5OH:{'C–C':1,'C–H':5,'C–O':1,'O–H':1},C2H6O:{'C–C':1,'C–H':5,'C–O':1,'O–H':1},H2O2:{'O–O':1,'O–H':2},CH3Cl:{'C–H':3,'C–Cl':1},CCl4:{'C–Cl':4},HCN:{'C–H':1,'C≡N':1}};
+IMPL.entalpia=function(B){
+  B.innerHTML=`<div class="row" style="margin-top:0"><input id="ehIn" type="text" value="${esc(window.eqTxt&&/->|→|=/.test(window.eqTxt)?window.eqTxt:'CH4 + O2 -> CO2 + H2O')}" class="bigin" aria-label="Equação química"></div>
+    <div class="row"><span class="muted small">Exemplos:</span>${['CH4 + O2 -> CO2 + H2O','C2H5OH + O2 -> CO2 + H2O','H2 + Cl2 -> HCl','N2 + H2 -> NH3','C3H8 + O2 -> CO2 + H2O','CaCO3 -> CaO + CO2','Fe2O3 + Al -> Al2O3 + Fe','C2H4 + H2 -> C2H6'].map(x=>`<button class="btn small" data-q="${x}">${x.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]).replace('->','→')}</button>`).join('')}</div>
+    <div class="seg" style="margin:10px 0" role="tablist"><button class="on" data-m="hess">Entalpias de formação (Hess)</button><button data-m="lig">Energias de ligação</button></div>
+    <div id="ehEq" class="eqres"></div><div id="ehTab"></div><div class="ehwrap"><div id="ehRes"></div><svg id="ehSvg" viewBox="0 0 320 240" role="img" aria-label="Diagrama de energia"></svg></div>
+    <p class="muted small" id="ehNota"></p>`;
+  let modoE='hess', b=null; const val={}, est={};
+  const fk=f=>f.replace(/\s/g,'');
+  const simples=i=>Object.keys(b.comp[i]).length===1 && !DHF[fk([...b.R,...b.P][i])];
+  const montar=()=>{ window.eqTxt=$('ehIn').value;
+    try{ b=balancear($('ehIn').value); }catch(err){ b=null; $('ehEq').innerHTML=`<span class="note">${esc(err.message)}</span>`; $('ehTab').innerHTML=$('ehRes').innerHTML=$('ehSvg').innerHTML=''; return; }
+    $('ehEq').innerHTML=eqHTML(b); for(const k in val) delete val[k];
+    const comps=[...b.R,...b.P];
+    if(modoE==='hess'){
+      $('ehTab').innerHTML=`<div class="tblwrap"><table class="isot st"><tr><th>Substância</th><th>Coef.</th><th>Estado</th><th>ΔH<sub>f</sub>° (kJ/mol)</th></tr>${comps.map((c,i)=>{ const d=DHF[fk(c)]; const s=simples(i);
+        return `<tr class="${i===b.R.length?'sep':''}"><td><b>${fmtSub(c)}</b> <span class="muted small">${i<b.R.length?'reagente':'produto'}</span></td><td>${b.co[i]}</td><td>${d&&d.length>1?`<select data-i="${i}" class="ehS">${d.map((x,k)=>`<option value="${k}">${x[0]}</option>`).join('')}</select>`:(d?d[0][0]:(s?'padrão':'—'))}</td>
+          <td><input type="number" step="any" data-i="${i}" class="ehV" value="${d?d[0][1]:(s?0:'')}" placeholder="digite"></td></tr>`; }).join('')}</table></div>`;
+      $('ehNota').innerHTML='ΔH = Σ ΔH<sub>f</sub>°(produtos) − Σ ΔH<sub>f</sub>°(reagentes), cada um multiplicado pelo coeficiente. Substâncias simples no estado padrão (O₂, H₂, N₂, C grafite, metais) têm ΔH<sub>f</sub>° = 0. Valores tabelados a 25 °C e 1 bar; você pode editar qualquer valor.';
+      $('ehTab').querySelectorAll('.ehS').forEach(s=>s.onchange=()=>{ const i=+s.dataset.i; $('ehTab').querySelector(`.ehV[data-i="${i}"]`).value=DHF[fk(comps[i])][+s.value][1]; calc(); });
+      $('ehTab').querySelectorAll('.ehV').forEach(x=>x.oninput=calc);
+    } else {
+      const falta=comps.filter(c=>!LIG[fk(c)]);
+      if(falta.length){ $('ehTab').innerHTML=`<p class="note">Sem dados de ligações para: ${falta.map(esc).join(', ')}. Este modo funciona com moléculas simples (H₂, O₂, N₂, halogênios, HX, H₂O, NH₃, CH₄, CO₂, hidrocarbonetos pequenos, metanol, etanol, H₂O₂).</p>`; $('ehRes').innerHTML=$('ehSvg').innerHTML=''; return; }
+      const soma=arr=>{ const m={}; arr.forEach(i=>{ for(const [l,n] of Object.entries(LIG[fk(comps[i])])) m[l]=(m[l]||0)+n*b.co[i]; }); return m; };
+      const rq=soma(b.R.map((_,i)=>i)), pq=soma(b.P.map((_,j)=>b.R.length+j));
+      const tot=m=>Object.entries(m).reduce((s,[l,n])=>s+n*BE[l],0);
+      const qb=tot(rq), qf=tot(pq);
+      $('ehTab').innerHTML=`<div class="tblwrap"><table class="isot"><tr><th>Ligações rompidas (reagentes)</th><th>Ligações formadas (produtos)</th></tr><tr><td>${Object.entries(rq).map(([l,n])=>`${n} × ${l} (${BE[l]})`).join('<br>')}<br><b>+${fmtN(qb,0)} kJ absorvidos</b></td><td>${Object.entries(pq).map(([l,n])=>`${n} × ${l} (${BE[l]})`).join('<br>')}<br><b>−${fmtN(qf,0)} kJ liberados</b></td></tr></table></div>`;
+      $('ehNota').innerHTML='ΔH ≈ Σ energia das ligações rompidas − Σ energia das ligações formadas. Romper ligações absorve energia; formar ligações libera. As energias são médias tabeladas (kJ/mol) e o resultado é uma estimativa, que pode diferir do valor pelas entalpias de formação, principalmente quando há água líquida (o método considera tudo gasoso).';
+      mostrar(qb-qf); return;
+    }
+    calc();
+  };
+  const calc=()=>{ if(!b||modoE!=='hess') return; const comps=[...b.R,...b.P]; let r=0,p=0,ok=true;
+    comps.forEach((c,i)=>{ const v=parseFloat($('ehTab').querySelector(`.ehV[data-i="${i}"]`).value); if(isNaN(v)) ok=false; else if(i<b.R.length) r+=v*b.co[i]; else p+=v*b.co[i]; });
+    if(!ok){ $('ehRes').innerHTML='<p class="muted">Preencha o ΔH<sub>f</sub>° de todas as substâncias.</p>'; $('ehSvg').innerHTML=''; return; }
+    mostrar(p-r, r, p);
+  };
+  const mostrar=(dH,hr,hp)=>{
+    const exo=dH<0;
+    $('ehRes').innerHTML=`<div class="mmres"><span class="muted">ΔH</span><b class="${exo?'badc':'okc'}" style="color:${exo?'#e8590c':'#1c7ed6'}">${dH>0?'+':''}${fmtN(dH,1)} kJ</b></div>
+      <p><b>${exo?'Reação exotérmica':'Reação endotérmica'}</b>: ${exo?'libera':'absorve'} ${fmtN(Math.abs(dH),1)} kJ para as quantidades da equação balanceada.</p>
+      ${hr!=null?`<p class="muted small">Σ reagentes = ${fmtN(hr,1)} kJ · Σ produtos = ${fmtN(hp,1)} kJ</p>`:''}`;
+    const css=getComputedStyle(document.documentElement); const yR=exo?70:160, yP=exo?160:70, txt=css.getPropertyValue('--txt'), mut=css.getPropertyValue('--mut');
+    const ca=exo?'#e8590c':'#1c7ed6';
+    $('ehSvg').innerHTML=`<defs><marker id="ehA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ca}"/></marker></defs>
+      <line x1="30" y1="20" x2="30" y2="220" stroke="${mut}"/><text x="14" y="120" fill="${mut}" font-size="11" transform="rotate(-90 14 120)" text-anchor="middle">entalpia (H)</text>
+      <path d="M40 ${yR} H110 C150 ${yR} 150 30 180 30 C210 30 210 ${yP} 250 ${yP} H310" fill="none" stroke="${mut}" stroke-dasharray="4 4"/>
+      <line x1="40" y1="${yR}" x2="110" y2="${yR}" stroke="${txt}" stroke-width="3"/><text x="75" y="${yR-8}" text-anchor="middle" font-size="12" fill="${txt}">reagentes</text>
+      <line x1="250" y1="${yP}" x2="310" y2="${yP}" stroke="${txt}" stroke-width="3"/><text x="280" y="${yP-8}" text-anchor="middle" font-size="12" fill="${txt}">produtos</text>
+      <line x1="230" y1="${yR}" x2="230" y2="${yP+(exo?-4:4)}" stroke="${ca}" stroke-width="3" marker-end="url(#ehA)"/><text x="${exo?222:238}" y="${(yR+yP)/2+4}" text-anchor="${exo?'end':'start'}" font-size="13" font-weight="700" fill="${ca}">ΔH ${dH>0?'> 0':'< 0'}</text>
+      <text x="180" y="22" text-anchor="middle" font-size="10" fill="${mut}">complexo ativado</text>`;
+  };
+  $('ehIn').oninput=montar;
+  B.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ $('ehIn').value=x.dataset.q; montar(); });
+  B.querySelectorAll('.seg button').forEach(x=>x.onclick=()=>{ modoE=x.dataset.m; B.querySelectorAll('.seg button').forEach(y=>y.classList.toggle('on',y===x)); montar(); });
+  montar();
+};
+
+// ---------- 18. Questões no estilo do Enem ----------
+// Questões originais, escritas para este site no formato do Enem (não são questões oficiais).
+const ENEM=[
+ ['Química','O selênio (Z = 34) é um micronutriente presente na castanha-do-pará. A distribuição dos elétrons da camada de valência do selênio é:',['4s² 4p⁴','4s² 4p⁶','3d¹⁰ 4s²','4s² 4p²','3s² 3p⁴'],0,'Se: [Ar] 3d¹⁰ 4s² 4p⁴. A camada de valência é a 4ª (N), com 2 + 4 = 6 elétrons, típico do grupo 16.',['el','Se']],
+ ['Química','Entre sódio (Na), magnésio (Mg) e potássio (K), o elemento com a MENOR primeira energia de ionização é:',['Na, por ter menos prótons que o Mg','Mg, por ter dois elétrons de valência','K, porque seu elétron de valência está mais afastado do núcleo','os três têm o mesmo valor, por serem metais','depende da temperatura do ambiente'],2,'O potássio tem uma camada a mais: o elétron de valência fica mais longe do núcleo e mais blindado, sendo mais fácil de remover. A energia de ionização diminui ao descer num grupo.',['t','graficos']],
+ ['Química','Cálcio (eletronegatividade 1,00) e cloro (3,16) reagem formando um sal usado para secar ambientes. A fórmula e o tipo de ligação desse composto são:',['CaCl, covalente','CaCl₂, iônica','Ca₂Cl, iônica','CaCl₂, covalente apolar','CaCl₂, metálica'],1,'A diferença de eletronegatividade (2,16) indica ligação iônica. O cálcio forma Ca²⁺ e o cloro Cl⁻: são necessários dois cloretos para cada cálcio, CaCl₂.',['t','ligacoes']],
+ ['Química','Na combustão completa do metano, CH₄ + 2 O₂ → CO₂ + 2 H₂O, a massa de CO₂ produzida a partir de 32 g de CH₄ é (massas molares: C = 12, H = 1, O = 16 g/mol):',['44 g','64 g','88 g','132 g','176 g'],2,'32 g de CH₄ (16 g/mol) = 2 mol. A proporção é 1 : 1, então formam-se 2 mol de CO₂ × 44 g/mol = 88 g.',['t','esteq']],
+ ['Física','O iodo-131, usado no tratamento de doenças da tireoide, tem meia-vida de aproximadamente 8 dias. De uma amostra de 80 mg, após 24 dias restarão cerca de:',['40 mg','26,7 mg','20 mg','10 mg','0 mg'],3,'24 dias = 3 meias-vidas. 80 → 40 → 20 → 10 mg. A massa cai pela metade a cada meia-vida; ela não se divide igualmente pelo tempo.',['t','decaimento']],
+ ['Física','Ao cair sal de cozinha na chama do fogão, a chama fica amarelo-alaranjada. Esse fenômeno ocorre porque:',['o sal entra em combustão','elétrons do sódio, excitados pelo calor, emitem luz ao voltar para níveis de menor energia','o cloro reage com o oxigênio do ar e produz luz amarela','a chama reflete a cor branca dos cristais de sal','o núcleo do sódio emite radiação ao ser aquecido'],1,'O calor excita elétrons do sódio para níveis mais altos; ao retornarem, emitem fótons de energia bem definida (589 nm, amarelo). É a base do teste de chama e dos fogos de artifício.',['t','chama']],
+ ['Física','No átomo de hidrogênio, qual das transições do elétron emite o fóton de MAIOR energia?',['n = 3 → n = 2','n = 4 → n = 2','n = 2 → n = 1','n = 5 → n = 3','n = 6 → n = 5'],2,'Eₙ = −13,6/n² eV. Para 2 → 1: ΔE = 13,6 × (1 − 1/4) ≈ 10,2 eV, bem maior que as outras (3 → 2 dá 1,9 eV). Os níveis ficam cada vez mais próximos à medida que n aumenta.',['t','hidrogenio']],
+ ['Física','Uma placa de zinco não emite elétrons quando iluminada por uma lâmpada vermelha muito intensa, mas emite quando recebe luz ultravioleta fraca. Esse resultado mostra que:',['a emissão de elétrons depende da intensidade da luz','a energia de cada fóton depende da frequência da luz','a luz vermelha é absorvida pelo ar antes de chegar à placa','o zinco só reage com luz de baixa intensidade','a luz se comporta apenas como onda'],1,'Cada elétron é arrancado por um único fóton, com energia E = h·f. Fótons vermelhos têm energia menor que a função trabalho do zinco, não importa quantos sejam. A explicação valeu o Nobel a Einstein.',['t','fotoeletrico']],
+ ['Química','Dadas as entalpias de formação ΔHf°(CO₂) = −394 kJ/mol, ΔHf°(H₂O, l) = −286 kJ/mol e ΔHf°(CH₄) = −75 kJ/mol, a variação de entalpia da combustão CH₄ + 2 O₂ → CO₂ + 2 H₂O(l) é aproximadamente:',['−605 kJ','−891 kJ','−966 kJ','+891 kJ','−755 kJ'],1,'ΔH = [−394 + 2 × (−286)] − [−75 + 0] = −966 + 75 = −891 kJ. O O₂ é substância simples (ΔHf° = 0). O sinal negativo indica reação exotérmica.',['t','entalpia']],
+ ['Química','O carbono-14, usado na datação de fósseis, e o carbono-12 diferem no número de:',['prótons','elétrons','nêutrons','camadas eletrônicas','ligações que fazem'],2,'Isótopos têm o mesmo número de prótons (Z = 6 no carbono) e diferente número de nêutrons: 8 no C-14 e 6 no C-12.',['el','C']],
+ ['Física','Tanto na fissão do urânio-235 nas usinas nucleares quanto na fusão do hidrogênio no Sol há liberação de energia porque, nos dois casos, os núcleos produzidos:',['têm mais massa que os reagentes','têm maior energia de ligação por núcleon','têm mais elétrons','são todos radioativos','ficam mais distantes do ferro na curva de estabilidade'],1,'Núcleos leves (fusão) e pesados (fissão) se aproximam do pico da curva, perto do Fe-56. Mais energia de ligação por núcleon significa núcleos mais estáveis; a diferença é liberada (E = Δm·c²).',['t','ligacao']],
+ ['Química','A glicose, C₆H₁₂O₆, principal combustível das células, tem massa molar de (C = 12, H = 1, O = 16 g/mol):',['96 g/mol','120 g/mol','168 g/mol','180 g/mol','192 g/mol'],3,'6 × 12 + 12 × 1 + 6 × 16 = 72 + 12 + 96 = 180 g/mol.',['t','massa']],
+ ['Química','Na formação da camada protetora do alumínio, Al + O₂ → Al₂O₃, os menores coeficientes inteiros que balanceiam a equação são, na ordem:',['2, 3 e 1','4, 3 e 2','2, 1 e 1','4, 6 e 2','3, 2 e 1'],1,'4 Al + 3 O₂ → 2 Al₂O₃: há 4 Al e 6 O em cada lado.',['t','balancear']],
+ ['Física','O gálio funde a 29,8 °C e ferve a cerca de 2 400 °C. Numa sala de aula a 35 °C, uma amostra de gálio estará no estado:',['sólido','líquido','gasoso','de plasma','sólido e gasoso ao mesmo tempo'],1,'35 °C está acima da fusão e muito abaixo da ebulição: o gálio é líquido. É por isso que ele derrete na palma da mão.',['el','Ga']],
+ ['Química','Qual das moléculas abaixo é apolar, apesar de ter ligações polares?',['H₂O','NH₃','CO₂','HCl','H₂S'],2,'O CO₂ é linear: os dois dipolos C=O têm a mesma intensidade e sentidos opostos, e se cancelam. Água, amônia e H₂S são angulares ou piramidais e não cancelam os dipolos.',['t','moleculas']]
+];
+IMPL.enem=function(B){
+  B.innerHTML=`<p class="muted">Questões originais escritas no formato do Enem, com resolução comentada e link para a ferramenta que explica o assunto. Não são questões oficiais do exame.</p>
+    <div class="row" style="margin-top:0"><label class="sel">Área <select id="enA"><option value="">Todas</option><option>Física</option><option>Química</option></select></label><span class="muted small" id="enP"></span></div>
+    <div class="dz" style="max-width:760px"><div class="qprog"><span id="enN"></span><span id="enS"></span></div><div class="qq" id="enQ"></div><div class="enopts" id="enO"></div><div class="qfb" id="enF"></div>
+    <div class="row"><button class="btn small" id="enAnt">Anterior</button><button class="btn primary" id="enProx">Próxima ${ic('arrow')}</button></div></div>`;
+  let lista=[], i=0; const resp={};
+  const filtra=()=>{ const a=$('enA').value; lista=ENEM.map((q,k)=>k).filter(k=>!a||ENEM[k][0]===a); i=0; show(); };
+  const show=()=>{ const k=lista[i], q=ENEM[k];
+    $('enN').textContent=`Questão ${i+1} de ${lista.length} · ${q[0]}`; const ok=lista.filter(x=>resp[x]===ENEM[x][3]).length, feitas=lista.filter(x=>resp[x]!=null).length; $('enS').textContent=`Acertos: ${ok} de ${feitas}`;
+    $('enQ').innerHTML=q[1];
+    $('enO').innerHTML=q[2].map((o,j)=>`<button data-j="${j}"><b>${'ABCDE'[j]}</b> ${o}</button>`).join('');
+    const marca=()=>{ const r=resp[k]; if(r==null){ $('enF').innerHTML=''; return; }
+      $('enO').querySelectorAll('button').forEach(b=>{ b.disabled=true; const j=+b.dataset.j; if(j===q[3]) b.classList.add('ok'); else if(j===r) b.classList.add('bad'); });
+      const [tp,alvo]=q[5]; const lnk=tp==='t'?`<button class="btn small" id="enVer">${ic(TOOLS.find(x=>x[0]===alvo)[2])} Abrir ${TOOLS.find(x=>x[0]===alvo)[1].toLowerCase()}</button>`:`<button class="btn small" id="enVer">Ver ${bySymExact[alvo].n.toLowerCase()} na tabela</button>`;
+      $('enF').innerHTML=`<b class="${r===q[3]?'okc':'badc'}">${r===q[3]?ic('check')+' Correto!':ic('xc')+` Resposta correta: ${'ABCDE'[q[3]]}.`}</b> ${q[4]}<div class="row">${lnk}</div>`;
+      $('enVer').onclick=()=>tp==='t'?mostrar(alvo):verEl(bySymExact[alvo].Z); };
+    $('enO').querySelectorAll('button').forEach(b=>b.onclick=()=>{ resp[k]=+b.dataset.j; show(); });
+    marca();
+    $('enAnt').disabled=i===0; $('enProx').disabled=i===lista.length-1;
+  };
+  $('enAnt').onclick=()=>{ if(i>0){ i--; show(); } }; $('enProx').onclick=()=>{ if(i<lista.length-1){ i++; show(); } };
+  $('enA').onchange=filtra; filtra();
 };
 
 previewInicial();
