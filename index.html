@@ -56,6 +56,9 @@
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 2h6M10 2v6L4.5 18.5A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.8-2.5L14 8V2"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M11 12h2"/></symbol>
 </svg>
 <header class="top">
   <div class="brand">
@@ -78,6 +81,7 @@
     <button data-m="trend" role="tab">Tendências</button>
     <button data-m="temp" role="tab">Temperatura</button>
     <button data-m="stable" role="tab">Formas estáveis</button>
+    <button data-m="origin" role="tab">Origem</button>
   </div>
   <label class="sel" id="propWrap" hidden>Propriedade
     <select id="cor">
@@ -106,6 +110,7 @@
 </div>
 <div class="legend" id="legenda"></div>
 <div class="scale" id="escala" hidden><span id="smin"></span><div class="bar"></div><span id="smax"></span><span id="sunit" class="muted"></span></div>
+<p class="info-orig">Cada casa mostra a principal fonte cósmica do elemento presente no Sistema Solar; quando duas fontes contribuem de forma parecida, a casa aparece dividida. Classificação aproximada, nas categorias de J. A. Johnson (<i>Science</i>, 2019).</p>
 <p class="info-mode">Cada casa mostra como o elemento existe sozinho a 25 °C e 1 atm (H₂, O₂, S₈, P₄, metais em rede cristalina); a cor indica o estado físico. CCC = cúbica de corpo centrado · CFC = cúbica de faces centradas · HC = hexagonal compacta · CS = cúbica simples.</p>
 
 <main class="wrap"><div class="table" id="tabela">
@@ -136,6 +141,7 @@
       <button data-tab="eletrons">Elétrons</button>
       <button data-tab="props">Propriedades</button>
       <button data-tab="isotopos">Isótopos</button>
+      <button data-tab="origem">Origem</button>
       <button data-tab="sobre">Sobre</button>
     </nav>
 
@@ -195,6 +201,10 @@
 
     <div class="pane" data-pane="isotopos" hidden>
       <section class="box"><div id="iso"></div></section>
+    </div>
+
+    <div class="pane" data-pane="origem" hidden>
+      <section class="box"><h3>De onde vem este elemento</h3><div id="origem"></div></section>
     </div>
 
     <div class="pane" data-pane="sobre" hidden>

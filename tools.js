@@ -92,6 +92,9 @@ const TOOLS=[
   ['decaimento','Decaimento radioativo','radio','Séries radioativas e meia-vida'],
   ['moleculas','Montar moléculas','molecule','Fórmula, geometria e polaridade'],
   ['massa','Massa molar','calc','Calculadora de fórmulas'],
+  ['balancear','Balancear equações','scale','Conservação dos átomos'],
+  ['esteq','Estequiometria','flask','Massa, mol e reagente limitante'],
+  ['ligacoes','Tipos de ligação','link','Iônica, covalente ou metálica'],
   ['desafio','Desafio de 60 segundos','timer','Quantos você acerta?'],
   ['atividade','Atividade para imprimir','print','Tabela para completar'],
   ['qr','QR code para a turma','qr','Abra o site no celular'],
@@ -498,6 +501,144 @@ IMPL.qr=function(B){
     const url=base+w; const q=qrcode(0,'M'); q.addData(url); q.make(); $('qrBox').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true}); $('qrU').textContent=url; };
   $('qrW').onchange=draw; $('qrE').oninput=draw; $('qrBig').onclick=()=>$('qrBox').classList.toggle('big');
   draw();
+};
+
+
+// ---------- 12. Balanceamento ----------
+const gcd=(a,b)=>{ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; };
+const lcm=(a,b)=>a/gcd(a,b)*b;
+// fração simples {n,d}
+const F=(n,d=1)=>{ if(d<0){n=-n;d=-d;} const g=gcd(n,d)||1; return {n:n/g,d:d/g}; };
+const fadd=(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d), fmul=(a,b)=>F(a.n*b.n,a.d*b.d), fdiv=(a,b)=>F(a.n*b.d,a.d*b.n), fneg=a=>F(-a.n,a.d);
+function balancear(txt){
+  const lados=txt.replace(/\s+/g,' ').split(/\s*(?:->|→|⟶|=|⇌)\s*/);
+  if(lados.length!==2) throw new Error('Separe reagentes e produtos com "->" (ou "=")');
+  const parse=l=>l.split(/\s+\+\s+|\s*\+\s*(?=[A-Z(\[])/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^\d+\s*/,''));
+  const R=parse(lados[0]), P=parse(lados[1]);
+  if(!R.length||!P.length) throw new Error('Faltam reagentes ou produtos');
+  const comps=[...R,...P], comp=comps.map(c=>parseFormula(c));
+  const els=[...new Set(comp.flatMap(o=>Object.keys(o)))];
+  const sR=new Set(R.flatMap(c=>Object.keys(parseFormula(c)))), sP=new Set(P.flatMap(c=>Object.keys(parseFormula(c))));
+  const falta=els.filter(e=>!sR.has(e)||!sP.has(e));
+  if(falta.length) throw new Error(`O elemento ${falta.join(', ')} aparece só de um lado: confira a equação`);
+  const n=comps.length; const M=els.map(e=>comp.map((o,j)=>F((o[e]||0)*(j<R.length?1:-1))));
+  // eliminação de Gauss-Jordan
+  let row=0; const piv=[];
+  for(let col=0;col<n&&row<M.length;col++){
+    let p=M.findIndex((r,i)=>i>=row&&r[col].n!==0); if(p<0) continue;
+    [M[row],M[p]]=[M[p],M[row]]; const pv=M[row][col]; M[row]=M[row].map(x=>fdiv(x,pv));
+    for(let i=0;i<M.length;i++) if(i!==row&&M[i][col].n!==0){ const f=M[i][col]; M[i]=M[i].map((x,k)=>fadd(x,fneg(fmul(f,M[row][k])))); }
+    piv.push(col); row++;
+  }
+  const livres=[...Array(n).keys()].filter(c=>!piv.includes(c));
+  if(livres.length!==1) throw new Error(livres.length?'Essa equação admite mais de um balanceamento independente (combine duas reações ou confira as fórmulas)':'Não há como balancear essa equação: confira as fórmulas');
+  const fr=livres[0]; const sol=Array(n).fill(null); sol[fr]=F(1);
+  piv.forEach((c,i)=>{ sol[c]=fneg(M[i][fr]); });
+  const L=sol.reduce((a,x)=>lcm(a,x.d),1); let co=sol.map(x=>x.n*L/x.d);
+  if(co.some(x=>x<=0)){ if(co.every(x=>x<0)) co=co.map(x=>-x); else throw new Error('Não há balanceamento com coeficientes positivos: confira os lados da equação'); }
+  const g=co.reduce((a,x)=>gcd(a,x)); co=co.map(x=>x/g);
+  return {R,P,co,comp,els};
+}
+const fmtSub=f=>esc(f).replace(/(\d+)/g,(m,d,off,str)=>{ return '<sub>'+d+'</sub>'; }).replace(/[·•*.]<sub>(\d+)<\/sub>/g,'·$1');
+function eqHTML(b){ const t=(arr,off)=>arr.map((c,i)=>`${b.co[off+i]>1?`<b class="coef">${b.co[off+i]}</b>`:''}${fmtSub(c)}`).join(' + '); return `${t(b.R,0)} → ${t(b.P,b.R.length)}`; }
+window.eqAtual=null;
+IMPL.balancear=function(B){
+  B.innerHTML=`<div class="row" style="margin-top:0"><input id="bqIn" type="text" value="${esc(window.eqTxt||'Fe + O2 -> Fe2O3')}" aria-label="Equação química" class="bigin"></div>
+    <div class="row"><span class="muted small">Exemplos:</span>${['H2 + O2 -> H2O','CH4 + O2 -> CO2 + H2O','Al + HCl -> AlCl3 + H2','C3H8 + O2 -> CO2 + H2O','Fe2O3 + CO -> Fe + CO2','KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2','C6H12O6 + O2 -> CO2 + H2O'].map(x=>`<button class="btn small" data-q="${x}">${x.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]).replace('->','→')}</button>`).join('')}</div>
+    <div id="bqOut"></div>
+    <p class="muted small">Separe as substâncias com + e os lados com -&gt; (ou =). O balanceamento resolve um sistema linear: para cada elemento, o número de átomos nos reagentes tem de ser igual ao dos produtos (Lei de Lavoisier).</p>`;
+  const go=()=>{ const out=$('bqOut'); window.eqTxt=$('bqIn').value;
+    try{ const b=balancear($('bqIn').value); window.eqAtual=b;
+      const cnt=(lado)=>Object.fromEntries(b.els.map(e=>[e,(lado==='R'?b.R:b.P).reduce((s,c,i)=>s+(b.comp[(lado==='R'?0:b.R.length)+i][e]||0)*b.co[(lado==='R'?0:b.R.length)+i],0)]));
+      const r=cnt('R'), p=cnt('P');
+      out.innerHTML=`<div class="eqres">${eqHTML(b)}</div>
+        <table class="isot" style="max-width:520px"><tr><th>Elemento</th><th>Reagentes</th><th>Produtos</th><th></th></tr>${b.els.map(e=>`<tr><td><b>${e}</b> ${bySymExact[e].n}</td><td>${r[e]}</td><td>${p[e]}</td><td>${r[e]===p[e]?`<span class="okc">${ic('check')}</span>`:''}</td></tr>`).join('')}</table>
+        <div class="row"><button class="btn primary" id="bqEst">${ic('flask')} Calcular quantidades (estequiometria)</button></div>`;
+      $('bqEst').onclick=()=>mostrar('esteq');
+    }catch(err){ window.eqAtual=null; out.innerHTML=`<p class="note">${esc(err.message)}</p>`; } };
+  $('bqIn').oninput=go; B.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ $('bqIn').value=b.dataset.q; go(); }); go();
+};
+
+// ---------- 13. Estequiometria ----------
+const NA=6.02214076e23;
+const fmtSci=v=>{ if(!isFinite(v)) return '—'; if(v===0) return '0'; const e=Math.floor(Math.log10(Math.abs(v))); if(e>=-2&&e<6) return fmtN(v,3); const m=v/10**e; return `${fmtN(m,3)} × 10${String(e).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`; };
+IMPL.esteq=function(B){
+  B.innerHTML=`<div class="row" style="margin-top:0"><input id="stIn" type="text" value="${esc(window.eqTxt||'N2 + H2 -> NH3')}" aria-label="Equação química" class="bigin"></div>
+    <div class="row"><span class="muted small">Exemplos:</span>${['N2 + H2 -> NH3','CH4 + O2 -> CO2 + H2O','Fe2O3 + CO -> Fe + CO2','C6H12O6 + O2 -> CO2 + H2O','Zn + HCl -> ZnCl2 + H2'].map(x=>`<button class="btn small" data-q="${x}">${x.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]).replace('->','→')}</button>`).join('')}</div>
+    <div id="stEq" class="eqres"></div>
+    <p class="muted">Digite a massa (g) ou a quantidade (mol) de um ou mais <b>reagentes</b>. Se informar mais de um, o site encontra o reagente limitante.</p>
+    <div id="stTab"></div>
+    <div class="row"><label class="sel">Rendimento da reação <input id="stRend" type="number" min="1" max="100" value="100" style="width:80px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--txt)"> %</label></div>
+    <div id="stOut"></div>
+    <p class="muted small">1 mol = 6,022 × 10²³ entidades. Volume de gás ideal: 22,4 L/mol na CNTP (0 °C e 1 atm) e 24,5 L/mol a 25 °C e 1 atm.</p>`;
+  let b=null; const vals={};
+  const montar=()=>{ window.eqTxt=$('stIn').value;
+    try{ b=balancear($('stIn').value); }catch(err){ b=null; $('stEq').innerHTML=`<span class="note">${esc(err.message)}</span>`; $('stTab').innerHTML=''; $('stOut').innerHTML=''; return; }
+    $('stEq').innerHTML=eqHTML(b);
+    const comps=[...b.R,...b.P];
+    $('stTab').innerHTML=`<div class="tblwrap"><table class="isot st"><tr><th>Substância</th><th>Coef.</th><th>M (g/mol)</th><th>Massa (g)</th><th>ou mol</th></tr>${b.R.map((c,i)=>{ const M=massaM(b.comp[i]); return `<tr><td><b>${fmtSub(c)}</b></td><td>${b.co[i]}</td><td>${fmtN(M,2)}</td><td><input type="number" min="0" step="any" data-i="${i}" data-k="g" placeholder="—"></td><td><input type="number" min="0" step="any" data-i="${i}" data-k="mol" placeholder="—"></td></tr>`; }).join('')}</table></div>`;
+    $('stTab').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{ const i=+inp.dataset.i; const other=$('stTab').querySelector(`input[data-i="${i}"][data-k="${inp.dataset.k==='g'?'mol':'g'}"]`);
+      const M=massaM(b.comp[i]); const v=parseFloat(inp.value);
+      if(inp.value===''||isNaN(v)){ other.value=''; delete vals[i]; } else { const mol=inp.dataset.k==='g'?v/M:v; vals[i]=mol; other.value=+(inp.dataset.k==='g'?mol:mol*M).toPrecision(4); }
+      calc(); });
+    for(const k in vals) delete vals[k];
+    calc();
+  };
+  const massaM=o=>Object.entries(o).reduce((s,[e,n])=>s+n*massNum(bySymExact[e]),0);
+  const calc=()=>{ const out=$('stOut'); if(!b){ out.innerHTML=''; return; }
+    const dados=Object.keys(vals).map(Number);
+    if(!dados.length){ out.innerHTML='<p class="muted">Informe a quantidade de pelo menos um reagente.</p>'; return; }
+    const ext=dados.map(i=>vals[i]/b.co[i]); const xi=Math.min(...ext); const lim=dados[ext.indexOf(xi)];
+    const rend=Math.max(0,Math.min(100,+$('stRend').value||100))/100;
+    const comps=[...b.R,...b.P];
+    const rows=comps.map((c,i)=>{ const M=massaM(b.comp[i]); const reag=i<b.R.length;
+      const mol= reag ? xi*b.co[i] : xi*b.co[i]*rend; const sobra = reag && vals[i]!=null ? vals[i]-xi*b.co[i] : null;
+      return `<tr class="${i===b.R.length?'sep':''}"><td><b>${fmtSub(c)}</b>${reag&&dados.length>1&&i===lim?' <span class="pill pa">limitante</span>':''}${reag&&sobra>1e-9?' <span class="pill pb">em excesso</span>':''}</td><td>${reag?'consome':'forma'}</td><td>${fmtSci(mol)}</td><td>${fmtSci(mol*M)}</td><td>${fmtSci(mol*NA)}</td><td>${fmtSci(mol*22.4)}</td></tr>${sobra>1e-9?`<tr class="muted small"><td colspan="6">Sobram ${fmtSci(sobra)} mol (${fmtSci(sobra*M)} g) de ${esc(c)}</td></tr>`:''}`; }).join('');
+    out.innerHTML=`<div class="tblwrap"><table class="isot st"><tr><th>Substância</th><th></th><th>mol</th><th>massa (g)</th><th>partículas</th><th>volume se gás, CNTP (L)</th></tr>${rows}</table></div>
+      ${dados.length>1?`<p class="muted">O <b>${esc(comps[lim])}</b> acaba primeiro e limita a reação.</p>`:''}
+      <p class="muted small">Conferência (Lei de Lavoisier): massa consumida = ${fmtN(b.R.reduce((s,c,i)=>s+xi*b.co[i]*massaM(b.comp[i]),0),3)} g; massa formada (100% de rendimento) = ${fmtN(b.P.reduce((s,c,j)=>s+xi*b.co[b.R.length+j]*massaM(b.comp[b.R.length+j]),0),3)} g.</p>`;
+  };
+  $('stIn').oninput=montar; $('stRend').oninput=calc;
+  B.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ $('stIn').value=x.dataset.q; montar(); });
+  montar();
+};
+
+// ---------- 14. Tipos de ligação ----------
+const VALENCIA={H:1,B:3,C:4,N:3,O:2,F:1,Si:4,P:3,S:2,Cl:1,Se:2,Br:1,I:1,As:3,Te:2,Ge:4};
+IMPL.ligacoes=function(B){
+  B.innerHTML=`<p class="muted">Escolha dois elementos (podem ser iguais).</p>
+    <div class="cmp-pick"><input list="dlEl3" id="lgA" value="Na — Sódio" aria-label="Primeiro elemento"><input list="dlEl3" id="lgB" value="Cl — Cloro" aria-label="Segundo elemento"></div>
+    <datalist id="dlEl3">${EL.map(e=>`<option value="${e.s} — ${e.n}">`).join('')}</datalist>
+    <div class="row" style="margin-top:0"><span class="muted small">Exemplos:</span>${[['Na','Cl'],['H','H'],['H','O'],['C','O'],['Mg','O'],['Fe','Fe'],['H','Cl'],['Al','O'],['N','H'],['Cu','Zn']].map(([a,c])=>`<button class="btn small" data-a="${a}" data-b="${c}">${a}–${c}</button>`).join('')}</div>
+    <div id="lgOut"></div>
+    <p class="muted small">Regra prática usada no ensino médio: Δχ ≥ 1,7 → iônica; 0,4 ≤ Δχ &lt; 1,7 → covalente polar; Δχ &lt; 0,4 → covalente apolar; dois metais → ligação metálica. É uma aproximação: o caráter iônico varia de forma contínua (estimativa de Pauling: 1 − e^(−Δχ²/4)).</p>`;
+  const metal=e=>['am','ate','mt','mp','la','ac'].includes(e.c);
+  const go=()=>{ const a=acharEl($('lgA').value), c=acharEl($('lgB').value), out=$('lgOut');
+    if(!a||!c){ out.innerHTML='<p class="note">Elemento não encontrado.</p>'; return; }
+    const ea=enNum(a), ec=enNum(c);
+    let tipo, cls, expl, formula='';
+    if(a.c==='gn'||c.c==='gn'){ tipo='Praticamente não forma ligações'; cls='o-hs'; expl='Gases nobres já têm a camada de valência completa. Só os mais pesados (como o xenônio) formam alguns compostos com flúor e oxigênio.'; }
+    else if(metal(a)&&metal(c)){ tipo='Ligação metálica'; cls='o-ms'; expl='Os dois são metais: os elétrons de valência ficam deslocalizados num "mar de elétrons" que mantém os cátions unidos. '+(a===c?`É assim que o ${a.n.toLowerCase()} se mantém sólido.`:'Metais diferentes formam ligas, como o latão (Cu + Zn).'); }
+    else if(ea==null||ec==null){ tipo='Sem dados de eletronegatividade'; cls='o-hs'; expl='Não há valor de eletronegatividade para pelo menos um dos elementos.'; }
+    else { const d=Math.abs(ea-ec);
+      if(d>=1.7){ tipo='Ligação iônica'; cls='o-cr'; const [m,nm]=ea<ec?[a,c]:[c,a]; expl=`O ${nm.n.toLowerCase()} é bem mais eletronegativo e arranca elétron(s) do ${m.n.toLowerCase()}: formam-se íons de cargas opostas que se atraem e montam um retículo cristalino.`;
+        const qm=(COMMON[m.Z]||[]).find(q=>q>0), qn=(COMMON[nm.Z]||[]).find(q=>q<0);
+        if(qm&&qn){ const L=lcm(qm,-qn); const x=L/qm, y=L/-qn; formula=`${m.s}${x>1?subN(x):''}${nm.s}${y>1?subN(y):''}`; expl+=` Íons: ${m.s}${qm>1?supN(qm):''}⁺ e ${nm.s}${-qn>1?supN(-qn):''}⁻.`; } }
+      else if(d>=0.4){ tipo='Ligação covalente polar'; cls='o-ms'; const [p,q]=ea>ec?[a,c]:[c,a]; expl=`Os átomos compartilham elétrons, mas o par fica mais perto do ${p.n.toLowerCase()} (mais eletronegativo), que adquire carga parcial negativa (δ−).`; }
+      else { tipo='Ligação covalente apolar'; cls='o-bb'; expl='Os átomos compartilham elétrons de forma praticamente igual: não há polo positivo nem negativo.'; }
+      if(!formula && VALENCIA[a.s] && VALENCIA[c.s]){ const va=VALENCIA[a.s], vc=VALENCIA[c.s]; if(a===c){ formula=`${a.s}₂`; } else { const L=lcm(va,vc); let [x,y]=[L/va,L/vc]; let [p1,p2,n1,n2]= (ea||0)<=(ec||0)?[a,c,x,y]:[c,a,y,x]; const hEl=[a,c].find(e=>e.s==='H'), oEl=[a,c].find(e=>e.s!=='H'); if(hEl&&oEl){ const nH=hEl===a?x:y, nO=hEl===a?y:x; const grp=pos(oEl.Z)[0]; [p1,p2,n1,n2]= grp>=16?[hEl,oEl,nH,nO]:[oEl,hEl,nO,nH]; } formula=`${p1.s}${n1>1?subN(n1):''}${p2.s}${n2>1?subN(n2):''}`; } }
+      const pct=Math.round((1-Math.exp(-((ea-ec)**2)/4))*100);
+      out.innerHTML=`<div class="lgres"><div class="lgpair">${[a,c].map(e=>`<button class="cmp-tile" style="--c:var(${CATS[e.c][1]})" data-z="${e.Z}"><span>χ = ${e.en||'—'}</span><b>${e.s}</b><span>${e.n}</span></button>`).join('<span class="lgplus">+</span>')}</div>
+        <div><div class="formula" style="color:var(--${cls})">${tipo}</div><div class="muted">Δχ = |${fmtN(ea,2)} − ${fmtN(ec,2)}| = <b>${fmtN(d,2)}</b> · caráter iônico estimado ≈ ${pct}%</div>${formula?`<div style="margin-top:6px">Fórmula provável: <b class="mono">${formula}</b></div>`:''}</div></div>
+        <div class="lgscale"><div class="lgbar"><span style="flex:.4">apolar</span><span style="flex:1.3">covalente polar</span><span style="flex:1.6">iônica</span></div><i style="left:${Math.min(100,d/3.3*100)}%"></i><div class="lgticks"><span style="left:0">0</span><span style="left:${.4/3.3*100}%">0,4</span><span style="left:${1.7/3.3*100}%">1,7</span><span style="left:100%">3,3</span></div></div>
+        <p class="muted">${expl}</p>`;
+      out.querySelectorAll('.cmp-tile').forEach(x=>x.onclick=()=>verEl(+x.dataset.z)); return; }
+    out.innerHTML=`<div class="lgres"><div class="lgpair">${[a,c].map(e=>`<button class="cmp-tile" style="--c:var(${CATS[e.c][1]})" data-z="${e.Z}"><span>χ = ${e.en||'—'}</span><b>${e.s}</b><span>${e.n}</span></button>`).join('<span class="lgplus">+</span>')}</div><div><div class="formula" style="color:var(--${cls})">${tipo}</div></div></div><p class="muted">${expl}</p>`;
+    out.querySelectorAll('.cmp-tile').forEach(x=>x.onclick=()=>verEl(+x.dataset.z));
+  };
+  $('lgA').oninput=$('lgB').oninput=go; [$('lgA'),$('lgB')].forEach(i=>i.onfocus=()=>i.select());
+  B.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{ const A=bySymExact[x.dataset.a], C=bySymExact[x.dataset.b]; $('lgA').value=`${A.s} — ${A.n}`; $('lgB').value=`${C.s} — ${C.n}`; go(); });
+  go();
 };
 
 previewInicial();

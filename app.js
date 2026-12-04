@@ -284,6 +284,7 @@ catKeys.forEach(k=>{
     leg.querySelectorAll('.lcat').forEach((el,i)=>el.classList.toggle('dim',!active.has(catKeys[i]))); filtrar(); };
   leg.appendChild(s);
 });
+const ORIG_LEG=[['bb','Big Bang'],['cr','Raios cósmicos'],['lm','Estrelas de baixa massa'],['ms','Estrelas massivas (supernovas)'],['wd','Anãs brancas (supernovas Ia)'],['ns','Fusão de estrelas de nêutrons'],['ra','Decaimento radioativo'],['hs','Síntese humana']];
 Object.values(STATES).forEach(([n,v])=>{ const s=document.createElement('span'); s.className='lstate'; s.innerHTML=`<i style="background:var(${v})"></i><span class="stl">${n}</span>`; leg.appendChild(s); });
 
 const busca=$('busca');
@@ -317,6 +318,7 @@ const TR={
   yr:{u:'(antiguidade → recente)',get:e=>e.X.yr ?? (e.X.anc?0:null),f:v=>v===0?'Antig.':String(v),rank:true}
 };
 let modoCor='cat';
+ORIG_LEG.forEach(([k,n])=>{ const x=document.createElement('span'); x.className='lorig'; x.innerHTML=`<i style="background:var(--o-${k})"></i>${n}`; leg.appendChild(x); });
 function aplicarCor(){
   const b=document.body;
   b.classList.toggle('trend', !!TR[modoCor]);
@@ -370,6 +372,38 @@ function aplicarTemp(){
 $('temp').oninput=aplicarTemp;
 document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>{ $('temp').value=b.dataset.t; aplicarTemp(); });
 
+
+// ---------- origem dos elementos ----------
+// Fonte principal (e secundária, quando as duas contribuem de forma parecida) de cada elemento no Sistema Solar,
+// nas categorias de J. A. Johnson, "Populating the periodic table: Nucleosynthesis of the elements", Science 363, 474 (2019).
+// Classificação qualitativa e aproximada: a ciência ainda debate várias dessas contribuições.
+const ORIGENS={
+  bb:['Big Bang','--o-bb','Nos primeiros minutos após o Big Bang, o universo era quente e denso o bastante para fundir prótons e nêutrons em hidrogênio, hélio e um pouco de lítio. Nenhum elemento mais pesado se formou nessa fase.'],
+  cr:['Raios cósmicos','--o-cr','Núcleos muito rápidos vindos do espaço (raios cósmicos) colidem com carbono, nitrogênio e oxigênio do gás interestelar e os quebram em núcleos menores (espalação). É assim que surgem quase todo o lítio-6, o berílio e o boro.'],
+  lm:['Estrelas de baixa massa','--o-lm','Estrelas como o Sol, no fim da vida (fase de gigante vermelha), capturam nêutrons lentamente (processo s) e expulsam suas camadas externas em ventos e nebulosas planetárias, enriquecendo o espaço com carbono, nitrogênio e metais pesados como bário e chumbo.'],
+  ms:['Explosão de estrelas massivas','--o-ms','Estrelas com mais de 8 massas solares fundem elementos até o ferro no núcleo. Quando o combustível acaba, o núcleo colapsa e a estrela explode como supernova, espalhando oxigênio, neônio, magnésio, silício e outros elementos.'],
+  wd:['Explosão de anãs brancas','--o-wd','Uma anã branca que recebe matéria de uma estrela companheira pode ultrapassar o limite de Chandrasekhar e explodir (supernova do tipo Ia), produzindo grande parte do ferro, do níquel e do manganês.'],
+  ns:['Fusão de estrelas de nêutrons','--o-ns','Quando duas estrelas de nêutrons colidem, liberam uma enorme quantidade de nêutrons que são capturados rapidamente (processo r), formando ouro, platina, európio e urânio. Em 2017 isso foi observado diretamente (ondas gravitacionais GW170817 e a quilonova associada).'],
+  ra:['Decaimento radioativo','--o-ra','Elemento sem isótopos estáveis que existe na Terra porque é produzido continuamente pelo decaimento do urânio e do tório.'],
+  hs:['Síntese humana','--o-hs','Não existe em quantidade apreciável na natureza: é produzido em reatores nucleares ou aceleradores de partículas.']
+};
+const ORIG={1:['bb'],2:['bb'],3:['lm','cr','bb'],4:['cr'],5:['cr'],6:['lm','ms'],7:['lm','ms'],8:['ms'],9:['ms','lm'],10:['ms'],11:['ms'],12:['ms'],13:['ms'],14:['ms','wd'],15:['ms'],16:['ms','wd'],17:['ms'],18:['ms','wd'],19:['ms'],20:['ms','wd'],
+ 21:['ms'],22:['ms','wd'],23:['wd','ms'],24:['wd','ms'],25:['wd','ms'],26:['wd','ms'],27:['ms','wd'],28:['wd','ms'],29:['ms'],30:['ms'],31:['ms','lm'],32:['ms','lm'],33:['ms','lm'],34:['ms','ns'],35:['ms','ns'],36:['ms','lm'],37:['ms','lm'],38:['lm','ms'],39:['lm'],40:['lm'],
+ 41:['lm'],42:['lm','ns'],43:['hs'],44:['ns','lm'],45:['ns'],46:['ns','lm'],47:['ns','lm'],48:['lm','ns'],49:['lm','ns'],50:['lm','ns'],51:['ns','lm'],52:['ns'],53:['ns'],54:['ns'],55:['ns','lm'],56:['lm'],57:['lm'],58:['lm'],59:['lm','ns'],60:['lm','ns'],
+ 61:['hs'],62:['ns','lm'],63:['ns'],64:['ns'],65:['ns'],66:['ns'],67:['ns'],68:['ns'],69:['ns'],70:['ns','lm'],71:['ns','lm'],72:['lm','ns'],73:['ns','lm'],74:['lm','ns'],75:['ns'],76:['ns'],77:['ns'],78:['ns'],79:['ns'],80:['lm','ns'],
+ 81:['lm'],82:['lm'],83:['lm','ns'],84:['ra'],85:['ra'],86:['ra'],87:['ra'],88:['ra'],89:['ra'],90:['ns'],91:['ra'],92:['ns']};
+const origemDe=e=>ORIG[e.Z]||['hs'];
+const ORIG_CURTO={bb:'Big Bang',cr:'Raios cósm.',lm:'Baixa massa',ms:'Supernova',wd:'Anã branca',ns:'Estr. nêutrons',ra:'Decaimento',hs:'Sintético'};
+function aplicarOrigem(){
+  EL.forEach(e=>{ const o=origemDe(e); e.tile.style.setProperty('--o1',`var(${ORIGENS[o[0]][1]})`); e.tile.style.setProperty('--o2',`var(${ORIGENS[o[1]||o[0]][1]})`); e.tile.querySelector('.v').textContent=ORIG_CURTO[o[0]]; });
+}
+function origemFicha(e){
+  const o=origemDe(e);
+  $('origem').innerHTML=`<div class="obar">${o.map((k,i)=>`<span style="flex:${i===0?3:o.length>2?1:2};background:var(${ORIGENS[k][1]})" title="${ORIGENS[k][0]}"></span>`).join('')}</div>
+    ${o.map((k,i)=>`<div class="ocard"><div class="otit"><i style="background:var(${ORIGENS[k][1]})"></i>${ORIGENS[k][0]} <span class="muted small">${i===0?'fonte principal':'também contribui'}</span></div><p class="muted">${ORIGENS[k][2]}</p></div>`).join('')}
+    <p class="muted small">Classificação aproximada da origem do ${e.n.toLowerCase()} presente no Sistema Solar, nas categorias de J. A. Johnson (<i>Science</i> 363, 474, 2019). A astrofísica ainda debate várias dessas contribuições.</p>`;
+}
+
 // ---------- modos (abas) ----------
 let modo='cat';
 const LBL25=on=>leg.querySelectorAll('.lstate .stl').forEach((x,i)=>x.textContent=Object.values(STATES)[i][0]+(on?' (25 °C)':''));
@@ -377,9 +411,10 @@ function setModo(m){
   modo=m;
   document.querySelectorAll('.seg button').forEach(b=>{ b.classList.toggle('on',b.dataset.m===m); b.setAttribute('aria-selected',b.dataset.m===m); });
   $('propWrap').hidden = m!=='trend';
-  const st=m==='stable';
+  const st=m==='stable', og=m==='origin';
   document.body.classList.toggle('stable',st);
-  if(st){ document.body.classList.remove('trend','temp'); $('tempbar').hidden=true; $('escala').hidden=true; LBL25(true); filtrar(); }
+  document.body.classList.toggle('origin',og);
+  if(st||og){ document.body.classList.remove('trend','temp'); $('tempbar').hidden=true; $('escala').hidden=true; modoCor=og?'origin':'cat'; if(st) LBL25(true); if(og) aplicarOrigem(); filtrar(); }
   else { modoCor = m==='trend' ? $('cor').value : (m==='temp'?'temp':'cat'); aplicarCor(); }
   store.set('modo',m);
   if(prevEl) preview(prevEl);
@@ -422,6 +457,7 @@ function preview(e){
   let extra;
   if (modo==='trend' && TR[modoCor]){ const v=TR[modoCor].get(e); extra=`${$('cor').selectedOptions[0].text}: <b>${v==null?'—':TR[modoCor].f(v)} ${TR[modoCor].u.split(' (')[0]}</b>`; }
   else if (modo==='temp'){ const s=estadoEm(e,+$('temp').value); extra=`A ${fmtN(+$('temp').value,0)} °C: <b>${SL[s]}</b>`; }
+  else if (modo==='origin'){ const o=origemDe(e); extra=`Origem: <b>${ORIGENS[o[0]][0]}</b>${o[1]?' e '+ORIGENS[o[1]][0].toLowerCase():''}`; }
   else extra=`Forma estável: <b>${e.formula}</b> — ${STRUCT[e.st].name.toLowerCase()}`;
   pv.innerHTML=`<div class="pv-big"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></div>
     <div class="pv-info"><div class="pv-name">${e.n}</div><div class="pv-cat">${CATS[e.c][0]} · ${STATES[e.state][0].toLowerCase()} a 25 °C</div>
@@ -509,6 +545,7 @@ function abrir(Z, semHash){
   espectro(e);
   isotopos(e);
   if(window.fichaExtra) fichaExtra(e);
+  origemFicha(e);
 
   ov.classList.add('open');
   document.body.classList.add('panel-open');
@@ -874,7 +911,7 @@ function rotear(){
 window.addEventListener('hashchange',rotear);
 if(store.get('prop')) $('cor').value=store.get('prop');
 setTema(document.documentElement.classList.contains('light'));
-setModo(['cat','trend','temp','stable'].includes(store.get('modo'))?store.get('modo'):'cat');
+setModo(['cat','trend','temp','stable','origin'].includes(store.get('modo'))?store.get('modo'):'cat');
 rotear();
 
 // ---------- offline (PWA) ----------
