@@ -517,21 +517,37 @@ const tituloWiki=e=>e.Z===80?'Mercury (element)':EN_NOMES[e.Z-1];
 const limpa=h=>{ const d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); };
 async function buscarFotos(e){
   if(fotoCache[e.Z]) return fotoCache[e.Z];
-  const t=tituloWiki(e), base='https://en.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&redirects=1';
-  const [pi,im]=await Promise.all([
-    fetch(`${base}&action=query&prop=pageimages&piprop=name&titles=${encodeURIComponent(t)}`).then(r=>r.json()),
-    fetch(`${base}&action=query&generator=images&gimlimit=60&titles=${encodeURIComponent(t)}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640`).then(r=>r.json())
-  ]);
-  const principal=(pi.query&&pi.query.pages&&pi.query.pages[0]&&pi.query.pages[0].pageimage)||'';
-  const nomes=[EN_NOMES[e.Z-1],{Aluminium:'Aluminum',Caesium:'Cesium',Sulfur:'Sulphur'}[EN_NOMES[e.Z-1]]].filter(Boolean).map(x=>x.toLowerCase());
-  const evita=/spectr|shell|orbital|diagram|map|chart|graph|structure|lattice|molecul|logo|portrait|stamp|symbol|icon|decay|abundance|periodic|table|cycle|production|flag|signature|coin/i;
-  const bom=/sample|crystal|ingot|pellet|nugget|chunk|piece|metal|cube|lump|ampoule|ampul|vial|bar|rod|wire|foil|powder|bead|granul|liquid|gas|discharge|glow|native/i;
-  let fotos=((im.query&&im.query.pages)||[]).filter(p=>p.imageinfo&&p.imageinfo[0]&&/image\/(jpeg|png|webp)/.test(p.imageinfo[0].mime))
-    .map(p=>{ const ii=p.imageinfo[0], m=ii.extmetadata||{}; const nome=p.title.replace(/^File:/,'');
-      return {titulo:nome, url:ii.thumburl||ii.url, pagina:ii.descriptionurl, autor:limpa(m.Artist&&m.Artist.value)||'autor não informado', licenca:limpa(m.LicenseShortName&&m.LicenseShortName.value)||'ver página do arquivo',
-        principal:nome.replace(/ /g,'_')===principal.replace(/ /g,'_')}; })
-    .filter(f=>f.principal || (nomes.some(n=>f.titulo.toLowerCase().includes(n)) && !evita.test(f.titulo)));
-  fotos.sort((a,b)=>(b.principal-a.principal)||(bom.test(b.titulo)-bom.test(a.titulo)));
+  const t=tituloWiki(e), base='https://en.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&redirects=1&action=query';
+  const getJSON=async u=>{ const r=await fetch(u); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); };
+  // 1) foto principal da página (a mesma do quadro de informações da Wikipédia)
+  const pi=await getJSON(`${base}&prop=pageimages&piprop=thumbnail|name|original&pithumbsize=800&titles=${encodeURIComponent(t)}`);
+  const pg=(pi.query&&pi.query.pages&&pi.query.pages[0])||{};
+  const fotos=[];
+  if(pg.pageimage && (pg.thumbnail||pg.original) && !/\.svg$/i.test(pg.pageimage)){
+    const nome=pg.pageimage.replace(/_/g,' ');
+    fotos.push({titulo:nome,url:(pg.thumbnail||pg.original).source,pagina:`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(pg.pageimage)}`,autor:'',licenca:'',principal:true});
+  }
+  // 2) outras fotos da página (opcional: se falhar, fica só a principal)
+  try{
+    const im=await getJSON(`${base}&generator=images&gimlimit=max&titles=${encodeURIComponent(t)}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640`);
+    const nomes=[EN_NOMES[e.Z-1],{Aluminium:'Aluminum',Caesium:'Cesium',Sulfur:'Sulphur'}[EN_NOMES[e.Z-1]]].filter(Boolean).map(x=>x.toLowerCase());
+    const evita=/spectr|shell|orbital|diagram|map|chart|graph|structure|lattice|molecul|logo|portrait|stamp|symbol|icon|decay|abundance|periodic|table|cycle|production|flag|signature|coin/i;
+    const bom=/sample|crystal|ingot|pellet|nugget|chunk|piece|metal|cube|lump|ampoule|ampul|vial|bar|rod|wire|foil|powder|bead|granul|liquid|gas|discharge|glow|native/i;
+    const lista=((im.query&&im.query.pages)||[]).filter(p=>p.imageinfo&&p.imageinfo[0]&&/image\/(jpeg|png|webp)/.test(p.imageinfo[0].mime||''));
+    lista.forEach(p=>{ const ii=p.imageinfo[0], m=ii.extmetadata||{}, nome=p.title.replace(/^File:/,'');
+      const info={titulo:nome,url:ii.thumburl||ii.url,pagina:ii.descriptionurl||`https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title)}`,autor:limpa(m.Artist&&m.Artist.value),licenca:limpa(m.LicenseShortName&&m.LicenseShortName.value)};
+      const ja=fotos.find(f=>f.titulo===nome);
+      if(ja){ Object.assign(ja,{autor:info.autor,licenca:info.licenca,pagina:info.pagina}); return; }
+      if(nomes.some(n=>nome.toLowerCase().includes(n)) && !evita.test(nome)) fotos.push({...info,principal:false,bom:bom.test(nome)});
+    });
+    fotos.sort((a,b)=>(b.principal-a.principal)||((b.bom||0)-(a.bom||0)));
+  }catch(err){ /* mantém só a foto principal */ }
+  // 3) créditos da principal, se ainda faltarem
+  const p0=fotos.find(f=>f.principal&&!f.autor);
+  if(p0){ try{ const ci=await getJSON(`${base}&prop=imageinfo&iiprop=extmetadata|url&titles=${encodeURIComponent('File:'+p0.titulo)}`);
+    const ii=ci.query&&ci.query.pages&&ci.query.pages[0]&&ci.query.pages[0].imageinfo&&ci.query.pages[0].imageinfo[0];
+    if(ii){ const m=ii.extmetadata||{}; p0.autor=limpa(m.Artist&&m.Artist.value); p0.licenca=limpa(m.LicenseShortName&&m.LicenseShortName.value); if(ii.descriptionurl) p0.pagina=ii.descriptionurl; } }catch(err){} }
+  fotos.forEach(f=>{ f.autor=f.autor||'autor no Commons'; f.licenca=f.licenca||'ver licença'; });
   fotoCache[e.Z]=fotos.slice(0,4);
   return fotoCache[e.Z];
 }
@@ -546,7 +562,7 @@ async function mostrarFotos(e){
     box.innerHTML=`<div class="fotos ${fotos.length===1?'um':''}">${fotos.map((f,i)=>`<figure class="${i===0?'principal':''}"><a href="${f.pagina}" target="_blank" rel="noopener"><img src="${f.url}" alt="Foto: ${esc(f.titulo.replace(/\.[a-z]+$/i,''))}" loading="lazy"></a>
       <figcaption>${esc(f.autor)} · ${esc(f.licenca)}</figcaption></figure>`).join('')}</div>
       <div class="muted small">Fotos do Wikimedia Commons (toque na imagem para ver o arquivo, o autor e a licença).</div>`;
-  }catch(err){ if(atual===e) box.innerHTML=`<div class="muted small">Não foi possível carregar as fotos (é preciso estar conectado à internet). <a href="${wiki}" target="_blank" rel="noopener">Ver na Wikipédia</a></div>`; }
+  }catch(err){ if(atual===e) box.innerHTML=`<div class="muted small">Não foi possível carregar as fotos (${esc(err.message||'sem conexão')}). Verifique a internet e toque em <a href="#" id="fotoRe">tentar de novo</a> ou <a href="${wiki}" target="_blank" rel="noopener">veja na Wikipédia</a>.</div>`; const re=$('fotoRe'); if(re) re.onclick=ev=>{ ev.preventDefault(); delete fotoCache[e.Z]; mostrarFotos(e); }; }
 }
 
 // ---------- painel do elemento ----------
