@@ -15,6 +15,7 @@ Site estático para o GitHub Pages, sem dependências externas. Publicado em
 - **Modelo de camadas** animado e **diagrama de orbitais** (regra de Hund).
 - **Modelo 3D** da forma mais estável de cada elemento (H₂, O₂, S₈, P₄, grafite, redes CCC, CFC e HC…), com **alótropos** lado a lado: grafite × diamante × C₆₀, O₂ × O₃, fósforo branco × vermelho × negro, ferro α × γ, entre outros.
 - **Espectro de emissão** visível dos elementos mais usados em aula e testes de chama.
+- **Fotos** de cada elemento na aba Sobre, carregadas na hora do Wikimedia Commons pela API da Wikipédia, com autor e licença de cada imagem (precisa de internet).
 - **Isótopos** naturais com abundância e radioisótopos importantes com meia-vida.
 - **Botão "Formas estáveis"**: mostra a tabela inteira com a forma em que cada elemento existe a 25 °C.
 - **Mapas de tendências**: colore a tabela por raio atômico, eletronegatividade, energia de ionização, densidade, fusão, ebulição ou ano de descoberta.

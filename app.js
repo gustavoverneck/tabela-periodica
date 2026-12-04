@@ -192,6 +192,7 @@ const bySym = Object.fromEntries(EL.map(e=>[e.s.toLowerCase(),e]));
 
 // ---------- utilidades ----------
 const $ = id=>document.getElementById(id);
+const esc = x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ic = n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const fmtN = (v,dec=1)=> v==null||isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR',{maximumFractionDigits:dec});
 const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -508,6 +509,46 @@ function setProj(on){ document.body.classList.toggle('proj',on); $('proj').class
 $('proj').onclick=()=>setProj(!document.body.classList.contains('proj'));
 if (store.get('proj')==='1') setProj(true);
 
+
+// ---------- fotos do elemento (Wikipédia / Wikimedia Commons) ----------
+const EN_NOMES=["Hydrogen", "Helium", "Lithium", "Beryllium", "Boron", "Carbon", "Nitrogen", "Oxygen", "Fluorine", "Neon", "Sodium", "Magnesium", "Aluminium", "Silicon", "Phosphorus", "Sulfur", "Chlorine", "Argon", "Potassium", "Calcium", "Scandium", "Titanium", "Vanadium", "Chromium", "Manganese", "Iron", "Cobalt", "Nickel", "Copper", "Zinc", "Gallium", "Germanium", "Arsenic", "Selenium", "Bromine", "Krypton", "Rubidium", "Strontium", "Yttrium", "Zirconium", "Niobium", "Molybdenum", "Technetium", "Ruthenium", "Rhodium", "Palladium", "Silver", "Cadmium", "Indium", "Tin", "Antimony", "Tellurium", "Iodine", "Xenon", "Caesium", "Barium", "Lanthanum", "Cerium", "Praseodymium", "Neodymium", "Promethium", "Samarium", "Europium", "Gadolinium", "Terbium", "Dysprosium", "Holmium", "Erbium", "Thulium", "Ytterbium", "Lutetium", "Hafnium", "Tantalum", "Tungsten", "Rhenium", "Osmium", "Iridium", "Platinum", "Gold", "Mercury", "Thallium", "Lead", "Bismuth", "Polonium", "Astatine", "Radon", "Francium", "Radium", "Actinium", "Thorium", "Protactinium", "Uranium", "Neptunium", "Plutonium", "Americium", "Curium", "Berkelium", "Californium", "Einsteinium", "Fermium", "Mendelevium", "Nobelium", "Lawrencium", "Rutherfordium", "Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium", "Copernicium", "Nihonium", "Flerovium", "Moscovium", "Livermorium", "Tennessine", "Oganesson"];
+const fotoCache={};
+const tituloWiki=e=>e.Z===80?'Mercury (element)':EN_NOMES[e.Z-1];
+const limpa=h=>{ const d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); };
+async function buscarFotos(e){
+  if(fotoCache[e.Z]) return fotoCache[e.Z];
+  const t=tituloWiki(e), base='https://en.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&redirects=1';
+  const [pi,im]=await Promise.all([
+    fetch(`${base}&action=query&prop=pageimages&piprop=name&titles=${encodeURIComponent(t)}`).then(r=>r.json()),
+    fetch(`${base}&action=query&generator=images&gimlimit=60&titles=${encodeURIComponent(t)}&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640`).then(r=>r.json())
+  ]);
+  const principal=(pi.query&&pi.query.pages&&pi.query.pages[0]&&pi.query.pages[0].pageimage)||'';
+  const nomes=[EN_NOMES[e.Z-1],{Aluminium:'Aluminum',Caesium:'Cesium',Sulfur:'Sulphur'}[EN_NOMES[e.Z-1]]].filter(Boolean).map(x=>x.toLowerCase());
+  const evita=/spectr|shell|orbital|diagram|map|chart|graph|structure|lattice|molecul|logo|portrait|stamp|symbol|icon|decay|abundance|periodic|table|cycle|production|flag|signature|coin/i;
+  const bom=/sample|crystal|ingot|pellet|nugget|chunk|piece|metal|cube|lump|ampoule|ampul|vial|bar|rod|wire|foil|powder|bead|granul|liquid|gas|discharge|glow|native/i;
+  let fotos=((im.query&&im.query.pages)||[]).filter(p=>p.imageinfo&&p.imageinfo[0]&&/image\/(jpeg|png|webp)/.test(p.imageinfo[0].mime))
+    .map(p=>{ const ii=p.imageinfo[0], m=ii.extmetadata||{}; const nome=p.title.replace(/^File:/,'');
+      return {titulo:nome, url:ii.thumburl||ii.url, pagina:ii.descriptionurl, autor:limpa(m.Artist&&m.Artist.value)||'autor não informado', licenca:limpa(m.LicenseShortName&&m.LicenseShortName.value)||'ver página do arquivo',
+        principal:nome.replace(/ /g,'_')===principal.replace(/ /g,'_')}; })
+    .filter(f=>f.principal || (nomes.some(n=>f.titulo.toLowerCase().includes(n)) && !evita.test(f.titulo)));
+  fotos.sort((a,b)=>(b.principal-a.principal)||(bom.test(b.titulo)-bom.test(a.titulo)));
+  fotoCache[e.Z]=fotos.slice(0,4);
+  return fotoCache[e.Z];
+}
+async function mostrarFotos(e){
+  const box=$('fotos'); if(!box) return;
+  const wiki=`https://en.wikipedia.org/wiki/${encodeURIComponent(tituloWiki(e).replace(/ /g,'_'))}`;
+  box.innerHTML='<div class="muted small">Carregando fotos…</div>';
+  try{
+    const fotos=await buscarFotos(e);
+    if(atual!==e) return;
+    if(!fotos.length){ box.innerHTML=`<div class="muted small">${e.Z>=99?'Elemento produzido apenas em quantidades ínfimas: não existe foto de uma amostra visível.':'Nenhuma foto adequada foi encontrada.'} <a href="${wiki}" target="_blank" rel="noopener">Ver na Wikipédia</a></div>`; return; }
+    box.innerHTML=`<div class="fotos ${fotos.length===1?'um':''}">${fotos.map((f,i)=>`<figure class="${i===0?'principal':''}"><a href="${f.pagina}" target="_blank" rel="noopener"><img src="${f.url}" alt="Foto: ${esc(f.titulo.replace(/\.[a-z]+$/i,''))}" loading="lazy"></a>
+      <figcaption>${esc(f.autor)} · ${esc(f.licenca)}</figcaption></figure>`).join('')}</div>
+      <div class="muted small">Fotos do Wikimedia Commons (toque na imagem para ver o arquivo, o autor e a licença).</div>`;
+  }catch(err){ if(atual===e) box.innerHTML=`<div class="muted small">Não foi possível carregar as fotos (é preciso estar conectado à internet). <a href="${wiki}" target="_blank" rel="noopener">Ver na Wikipédia</a></div>`; }
+}
+
 // ---------- painel do elemento ----------
 const ov=$('ov');
 let atual=null, fichaTab='estrutura';
@@ -517,6 +558,7 @@ function setTab(t){
   document.querySelectorAll('#ftabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-selected',b.dataset.tab===t); });
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);
   if(t==='props' && atual) espectro(atual);
+  if(t==='sobre' && atual) mostrarFotos(atual);
   if(t!=='eletrons') pauParar();
 }
 document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
