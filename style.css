@@ -153,9 +153,6 @@ body.origin .el .v{display:block}
 .mono{font-family:var(--fm)}
 
 /* ===== Projetor ===== */
-body.proj .el .z{font-size:13px}
-body.proj .el .s{font-size:clamp(1.3rem,2.2cqi,2.1rem)}
-body.proj .el .n,body.proj .el .t,body.proj .el .v{font-size:12px}
 body.proj .card{font-size:1.1rem}
 body.proj .cfg{font-size:1.25rem}
 body.proj .muted{font-size:1.02rem}
@@ -534,3 +531,20 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
   .el .n,.el .t,.el .v{font-size:clamp(11px,.8cqi,13.5px)}
   body.stable .el .f{font-size:clamp(.9rem,1.7cqi,1.6rem)}
 }
+
+/* ===== Modo projetor: letras bem maiores, mais contraste e tabela ocupando a tela ===== */
+html:has(body.proj){font-size:118.75%}
+body.proj .sub{display:none}
+body.proj .wrap{padding-left:10px;padding-right:10px}
+body.proj .el .s{font-size:clamp(1.2rem,2.45cqi,2.6rem);font-weight:800}
+body.proj .el .z{font-size:clamp(12px,1.1cqi,18px);font-weight:800;color:var(--ink)}
+body.proj .el .n,body.proj .el .t,body.proj .el .v{font-size:clamp(11px,.9cqi,15px);font-weight:700;color:var(--ink)}
+body.proj.stable .el .f{font-size:clamp(1.05rem,2.1cqi,2.2rem);font-weight:800}
+body.proj .el.sel{box-shadow:0 0 0 4px var(--sel)}
+body.proj .el:hover,body.proj .el:focus-visible{box-shadow:0 0 0 3px var(--sel),0 8px 20px rgba(0,0,0,.35)}
+body.proj .legend span,body.proj .legend button{font-size:.85rem}
+body.proj .pv-note{display:none}
+body.proj .pv-about{-webkit-line-clamp:2}
+body.proj .card{font-size:1.1rem}
+body.proj .cfg{font-size:1.35rem}
+body.proj .muted{font-size:1.02rem}

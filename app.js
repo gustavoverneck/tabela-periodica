@@ -505,7 +505,7 @@ function previewInicial(){
 previewInicial();
 tab.addEventListener('mouseleave',()=>{ if(!atual){ prevEl=null; previewInicial(); } });
 
-function setProj(on){ document.body.classList.toggle('proj',on); $('proj').classList.toggle('on',on); $('proj').setAttribute('aria-pressed',on); store.set('proj',on?'1':'0'); }
+function setProj(on){ document.body.classList.toggle('proj',on); $('proj').classList.toggle('on',on); $('proj').setAttribute('aria-pressed',on); store.set('proj',on?'1':'0'); requestAnimationFrame(()=>ajustarTabela()); }
 $('proj').onclick=()=>setProj(!document.body.classList.contains('proj'));
 if (store.get('proj')==='1') setProj(true);
 
