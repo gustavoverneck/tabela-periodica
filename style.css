@@ -526,3 +526,4 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .qmodo button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .qmodo button:not(.on):hover{color:var(--txt)}
 .proteiro .exp-seg h3{color:#b00000!important}.proteiro h3+p{margin-top:2px}
+@media screen{html{font-size:106.25%}} /* fonte do site um pouco maior (17 px) */
