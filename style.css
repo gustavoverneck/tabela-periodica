@@ -372,7 +372,7 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .qrurl{font:.85rem var(--fm);margin-top:8px;word-break:break-all;color:var(--mut)}
 @page{size:A4 landscape;margin:8mm}
 @media print{
-  html,body{background:#fff!important;color:#000!important}
+  :root,html,body{color-scheme:light!important;background:#fff!important;color:#000!important}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block!important;color:#000}
   .pgrid{min-width:0;width:100%;grid-template-columns:6mm repeat(18,1fr);grid-template-rows:5mm repeat(7,15mm) 4mm repeat(2,15mm);gap:1mm}
@@ -466,8 +466,8 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .exp-seg ul{margin:0}
 .exp-mini{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:860px){.exp-cols{grid-template-columns:1fr}}
-@page roteiro{size:A4 portrait;margin:14mm}
-.proteiro{page:roteiro;font:11pt/1.5 Georgia,serif;color:#000}
+.proteiro{font:11pt/1.5 Georgia,serif;color:#000;max-width:100%;box-sizing:border-box}
+.proteiro *{box-sizing:border-box}
 .proteiro .pr-t{font:700 18pt Georgia,serif;margin:0 0 6px}
 .proteiro h3{font:700 11pt Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:12px 0 4px;color:#333}
 .proteiro .exp-meta{gap:6px}.proteiro .lvl{border:1px solid #999;color:#333;background:none;font:9pt Arial,sans-serif}.proteiro .lvl b{color:#000}
@@ -525,3 +525,4 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .qmodo button{border:0;background:none;color:var(--mut);font:600 .85rem var(--fb);padding:7px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .qmodo button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .qmodo button:not(.on):hover{color:var(--txt)}
+.proteiro .exp-seg h3{color:#b00000!important}.proteiro h3+p{margin-top:2px}

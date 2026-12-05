@@ -920,6 +920,26 @@ function roteiroHTML(x,imp){
     <h3>O que acontece</h3><p>${x.exp}</p><div class="eqres exp-eq">${x.eq}</div>
     <div class="exp-seg"><h3>${imp?'':ic('alert')+' '}Segurança</h3><ul>${x.seg.map(m=>`<li>${m}</li>`).join('')}</ul></div>`;
 }
+// Equação do experimento em texto simples (para abrir nas ferramentas). Sem coeficientes, para o aluno balancear.
+function eqDoExp(x){
+  const parte=x.eq.split(/ {2,}·? *| · /).find(p=>p.includes('→')); if(!parte) return null;
+  let s=parte.replace(/^[^:→]*:\s*/,'').replace(/[₀-₉]/g,d=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(d)).replace(/[↓↑]/g,'').replace(/\(([slgaq]+)\)/g,'');
+  s=s.replace(/\s+\([^)]*[a-zà-ú ]{3,}[^)]*\)\s*$/,'');
+  if(/[⁺⁻·⇌=°]/.test(s) || !/^[A-Za-z0-9()\s+→]+$/.test(s)) return null;
+  const [r,p]=s.split('→'); const lado=l=>l.split('+').map(c=>c.trim().replace(/^\d+\s*/,'')).join(' + ');
+  return lado(r)+' -> '+lado(p);
+}
+function rotuloTool(x){ const ok=eqDoExp(x);
+  if(x.tool==='balancear' && ok) return 'Balancear esta equação';
+  if(x.tool==='esteq' && ok) return 'Fazer cálculos com esta reação';
+  return 'Ver também: '+TOOLS.find(y=>y[0]===x.tool)[1]; }
+// Folha do roteiro: A4 em pé com margens de 18 mm (a regra @page entra só durante esta impressão)
+function imprimirRoteiro(x){
+  $('printArea').innerHTML=`<div class="proteiro">${roteiroHTML(x,true)}<p class="pr-rod">Tabela Periódica Interativa · gustavoverneck.github.io/tabela-periodica</p></div>`;
+  const st=document.createElement('style'); st.id='pgRoteiro'; st.textContent='@page{size:A4 portrait;margin:18mm 16mm}'; document.head.appendChild(st);
+  const limpar=()=>{ st.remove(); window.removeEventListener('afterprint',limpar); };
+  window.addEventListener('afterprint',limpar); window.print(); setTimeout(()=>{ if(document.getElementById('pgRoteiro')) limpar(); },1500);
+}
 IMPL.experimentos=function(B){
   const X=window.EXPERIMENTOS||[]; const conts=[...new Set(X.map(x=>x.c))];
   B.innerHTML=`<div class="exp-aviso">${ic('alert')}<div><b>Antes de qualquer experimento:</b> teste o roteiro sozinho antes da aula, siga as normas de segurança da escola, use óculos de proteção, trabalhe em local ventilado, mantenha um balde de areia ou extintor por perto e use sempre as menores quantidades possíveis. Os níveis de perigo são uma orientação, não substituem a avaliação do professor.</div></div>
@@ -937,12 +957,12 @@ IMPL.experimentos=function(B){
     $('exLista').querySelectorAll('.exp-card').forEach(b=>b.onclick=()=>detalhe(b.dataset.id));
   };
   const detalhe=id=>{ const x=X.find(y=>y.id===id); B.scrollTop=0; $('tlBody').scrollTop=0;
-    B.innerHTML=`<div class="row" style="margin-top:0"><button class="btn small" id="exVolta">${ic('arrow')} Voltar à lista</button><button class="btn small" id="exImp">${ic('print')} Imprimir roteiro</button>${x.tool?`<button class="btn small" id="exTool">${ic(TOOLS.find(y=>y[0]===x.tool)[2])} ${TOOLS.find(y=>y[0]===x.tool)[1]}</button>`:''}</div>
+    B.innerHTML=`<div class="row" style="margin-top:0"><button class="btn small" id="exVolta">${ic('arrow')} Voltar à lista</button><button class="btn small" id="exImp">${ic('print')} Imprimir roteiro</button>${x.tool?`<button class="btn small" id="exTool" title="Abre a ferramenta já com a reação deste experimento">${ic(TOOLS.find(y=>y[0]===x.tool)[2])} ${rotuloTool(x)}</button>`:''}</div>
       <div class="exp-det">${roteiroHTML(x,false)}<h3>Elementos envolvidos</h3><div class="chips-el">${x.el.map(s=>`<button data-s="${s}" style="--c:var(${CATS[bySymExact[s].c][1]})">${s}</button>`).join('')}</div></div>`;
     $('exVolta').querySelector('.ic').style.transform='rotate(180deg)';
     $('exVolta').onclick=()=>{ IMPL.experimentos(B); };
-    $('exImp').onclick=()=>{ $('printArea').innerHTML=`<div class="proteiro">${roteiroHTML(x,true)}<p class="pr-rod">Tabela Periódica Interativa · gustavoverneck.github.io/tabela-periodica</p></div>`; window.print(); };
-    if(x.tool) $('exTool').onclick=()=>mostrar(x.tool);
+    $('exImp').onclick=()=>imprimirRoteiro(x);
+    if(x.tool) $('exTool').onclick=()=>{ const r=eqDoExp(x); if(r && ['balancear','esteq'].includes(x.tool)) window.eqTxt=r; mostrar(x.tool); };
     B.querySelectorAll('.chips-el button').forEach(b=>b.onclick=()=>verEl(bySymExact[b.dataset.s].Z));
     history.replaceState(null,'','#ferramentas/experimentos/'+id);
   };
