@@ -489,14 +489,14 @@ function preview(e){
   else if (modo==='temp'){ const s=estadoEm(e,+$('temp').value); extra=`A ${fmtN(+$('temp').value,0)} °C: <b>${SL[s]}</b>`; }
   else if (modo==='origin'){ const o=origemDe(e); extra=`Origem: <b>${ORIGENS[o[0]][0]}</b>${o[1]?' e '+ORIGENS[o[1]][0].toLowerCase():''}`; }
   else extra=`Forma estável: <b>${e.formula}</b> — ${STRUCT[e.st].name.toLowerCase()}`;
-  pv.innerHTML=`<div class="pv-big"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></div>
+  pv.innerHTML=`<div class="pv-big"><span>${e.Z}</span><b>${e.s}</b><span class="pv-bn">${e.m}</span></div>
     <div class="pv-info"><div class="pv-name">${e.n}</div><div class="pv-cat">${CATS[e.c][0]} · ${STATES[e.state][0].toLowerCase()} a 25 °C</div>
     <div class="pv-cfg">${nobleCfg(e.Z).txt}</div><div class="pv-extra">${extra}</div>
     <div class="pv-facts pv-desk"><div>Massa<b>${e.m} u</b></div><div>Eletroneg.<b>${e.en||'—'}</b></div><div>Grupo · período<b>${grupoPeriodo(e.Z).join(' · ').replace(' (lantanídeos)','').replace(' (actinídeos)','')}</b></div></div></div>`;
 }
 function previewInicial(){
   if(window.elementoDoDia){ const e=elementoDoDia(); const pv=$('preview'); pv.style.setProperty('--pc',`var(${CATS[e.c][1]})`);
-    pv.innerHTML=`<button class="pv-big pv-btn" id="pvDia" aria-label="Abrir ${e.n}"><span>${e.Z}</span><b>${e.s}</b><span>${e.m}</span></button>
+    pv.innerHTML=`<button class="pv-big pv-btn" id="pvDia" aria-label="Abrir ${e.n}"><span>${e.Z}</span><b>${e.s}</b><span class="pv-bn">${e.m}</span></button>
     <div class="pv-info"><div class="pv-day">${ic('star')} Elemento do dia</div><div class="pv-name">${e.n}</div><div class="pv-about">${e.d}</div><div class="pv-note">${notaModo()}</div></div>`;
     $('pvDia').onclick=()=>abrir(e.Z); return; }
   $('preview').style.setProperty('--pc','var(--accent)');

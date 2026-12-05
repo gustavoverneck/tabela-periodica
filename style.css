@@ -479,3 +479,25 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .pr-rod{font:8pt Arial,sans-serif;color:#666;margin-top:14px;border-top:1px solid #ccc;padding-top:4px}
 @media (max-width:1280px){#expBtn{padding:8px 10px}}
 .exp-det .tl-title{margin-top:14px}
+
+/* ===== Prévia ampliada (proporcional à altura do espaço vazio) ===== */
+@media (min-width:761px){
+  .preview{container-type:size;gap:clamp(14px,5cqh,28px);padding:clamp(10px,4.5cqh,20px) clamp(12px,5cqh,26px)}
+  .pv-big{height:100%;width:auto;aspect-ratio:.92/1;border-radius:clamp(8px,4cqh,16px);justify-content:space-between;padding:7cqh 0 6cqh;box-shadow:0 6px 24px -10px var(--pc)}
+  .pv-big span{font-size:clamp(.72rem,7cqh,1.25rem);font-weight:600}
+  .pv-big b{font-size:clamp(2.4rem,34cqh,6.2rem);line-height:1;letter-spacing:-.02em}
+  .pv-big .pv-bn{font-size:clamp(.7rem,6cqh,1.05rem);font-weight:600;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pv-info{gap:clamp(2px,2cqh,8px)}
+  .pv-name{font-size:clamp(1.15rem,13cqh,2.3rem)}
+  .pv-cat,.pv-extra{font-size:clamp(.78rem,6cqh,1.05rem)}
+  .pv-cfg{font-size:clamp(.85rem,7cqh,1.2rem)}
+  .pv-day{font-size:clamp(.7rem,5.2cqh,.9rem)}
+  .pv-about,.pv-note{font-size:clamp(.8rem,6cqh,1.02rem)}
+  .pv-about{-webkit-line-clamp:3}
+  .pv-facts div{font-size:clamp(.7rem,5cqh,.85rem)}.pv-facts b{font-size:clamp(.88rem,7cqh,1.15rem)}
+  .pv-hint{font-size:clamp(.85rem,6.5cqh,1.1rem);line-height:1.5}
+}
+@container (max-height:190px){ .pv-facts{display:none} .pv-about{-webkit-line-clamp:2} }
+
+/* Espaço para o destaque (anel + elevação) não ser cortado nas bordas da área rolável */
+.wrap{padding-top:10px;margin-top:-6px}
