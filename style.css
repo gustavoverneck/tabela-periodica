@@ -527,3 +527,10 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .qmodo button:not(.on):hover{color:var(--txt)}
 .proteiro .exp-seg h3{color:#b00000!important}.proteiro h3+p{margin-top:2px}
 @media screen{html{font-size:106.25%}} /* fonte do site um pouco maior (17 px) */
+/* Casas da tabela com letras maiores no computador */
+@media (min-width:761px){
+  .el .s{font-size:clamp(1rem,1.95cqi,1.95rem)}
+  .el .z{font-size:clamp(11px,.9cqi,15px)}
+  .el .n,.el .t,.el .v{font-size:clamp(11px,.8cqi,13.5px)}
+  body.stable .el .f{font-size:clamp(.9rem,1.7cqi,1.6rem)}
+}
