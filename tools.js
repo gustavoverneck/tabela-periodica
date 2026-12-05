@@ -116,10 +116,10 @@ function abrirFerramentas(nome){
   $('tlNav').querySelectorAll('button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
   mostrar(TOOLS.some(t=>t[0]===nome)?nome:'inicio');
 }
-function fecharFerramentas(){ if(stopTool) stopTool(); stopTool=null; tov.classList.remove('open'); document.body.style.overflow=''; if(location.hash.startsWith('#ferramentas')) history.replaceState(null,'',location.pathname); }
+function fecharFerramentas(){ fecharSeletor(); if(stopTool) stopTool(); stopTool=null; tov.classList.remove('open'); document.body.style.overflow=''; if(location.hash.startsWith('#ferramentas')) history.replaceState(null,'',location.pathname); }
 function mostrar(k){
   if(k==='quiz'){ fecharFerramentas(); abrirQuiz(); return; }
-  if(stopTool) stopTool(); stopTool=null; toolAtual=k;
+  fecharSeletor(); if(stopTool) stopTool(); stopTool=null; toolAtual=k;
   $('tlNav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
   const B=$('tlBody');
   if(k==='inicio'){ B.innerHTML=`<h2 class="tl-title">${ic('grid')} Ferramentas</h2>`+GRUPOS.map(([g,ks])=>`<h3>${g}</h3><div class="tl-cards">${ks.map(x=>{ const [,tt,i,d]=TOOLS.find(y=>y[0]===x); return `<button class="tl-card" data-t="${x}">${ic(i)}<span><b>${tt}</b><small>${d}</small></span></button>`; }).join('')}</div>`).join('');
@@ -128,6 +128,41 @@ function mostrar(k){
   B.innerHTML=`<h2 class="tl-title">${ic(T[2])} ${T[1]}</h2><div id="tlc"></div>`; B.scrollTop=0;
   history.replaceState(null,'','#ferramentas/'+k);
   stopTool = (IMPL[k]||(()=>{}))($('tlc')) || null;
+  ligarSeletores($('tlc'));
+}
+
+// ---------- Seletor de elementos pela tabela ----------
+let pkPop=null, pkFechar=null;
+function fecharSeletor(){ if(pkPop){ pkPop.remove(); pkPop=null; } if(pkFechar){ document.removeEventListener('pointerdown',pkFechar,true); document.removeEventListener('keydown',pkFechar,true); pkFechar=null; } }
+function abrirSeletor(alvo, modo){
+  fecharSeletor();
+  const atualEl=modo==='el'?acharEl(alvo.value):null;
+  const p=document.createElement('div'); p.className='pkpop'; p.setAttribute('role','dialog');
+  p.innerHTML=`<div class="pk-top"><span>${modo==='el'?'Escolha um elemento':'Toque nos elementos para inserir na fórmula'}</span><button class="pk-x" aria-label="Fechar">${ic('x')}</button></div>
+    <div class="pk-grid">${EL.map(e=>{ const [c,r]=pos(e.Z); return `<button data-z="${e.Z}" title="${e.n}" class="${atualEl===e?'on':''}" style="grid-column:${c};grid-row:${r};--c:var(${CATS[e.c][1]})"><i>${e.Z}</i>${e.s}</button>`; }).join('')}<div class="pk-gap" style="grid-row:8"></div></div>`;
+  document.body.appendChild(p); pkPop=p;
+  // posição: abaixo do campo (ou acima, se não couber); no celular, folha fixa no rodapé
+  if(innerWidth>760){ const r=alvo.getBoundingClientRect(), w=Math.min(640,innerWidth-24); p.style.width=w+'px';
+    const h=p.offsetHeight; let top=r.bottom+6; if(top+h>innerHeight-8) top=Math.max(8,r.top-h-6);
+    p.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px'; p.style.top=top+'px'; }
+  else p.classList.add('pk-mob');
+  p.querySelector('.pk-x').onclick=fecharSeletor;
+  p.querySelectorAll('.pk-grid button').forEach(b=>b.onclick=()=>{ const e=EL[b.dataset.z-1];
+    if(modo==='el'){ alvo.value=`${e.s} — ${e.n}`; fecharSeletor(); }
+    else { const i=alvo.selectionStart??alvo.value.length, j=alvo.selectionEnd??i; alvo.value=alvo.value.slice(0,i)+e.s+alvo.value.slice(j); const k=i+e.s.length; if(innerWidth>760) alvo.focus(); alvo.setSelectionRange(k,k); }
+    alvo.dispatchEvent(new Event('input',{bubbles:true})); alvo.dispatchEvent(new Event('change',{bubbles:true})); });
+  pkFechar=ev=>{ if(ev.type==='keydown'){ if(ev.key==='Escape'){ ev.stopPropagation(); fecharSeletor(); } else if(modo==='el' && ev.target===alvo) fecharSeletor(); return; }
+    if(!p.contains(ev.target) && ev.target!==alvo && !(alvo._pkBtn&&alvo._pkBtn.contains(ev.target))) fecharSeletor(); };
+  setTimeout(()=>{ document.addEventListener('pointerdown',pkFechar,true); document.addEventListener('keydown',pkFechar,true); },0);
+}
+function ligarSeletores(R){
+  if(!R) return;
+  R.querySelectorAll('.cmpIn,#lgA,#lgB,#qrE').forEach(i=>{ i.classList.add('pk-in'); i.title='Clique para escolher na tabela ou digite';
+    i.addEventListener('click',()=>{ if(pkPop) return; abrirSeletor(i,'el'); }); });
+  R.querySelectorAll('#mmIn,#bqIn,#stIn,#ehIn').forEach(i=>{ if(i._pkBtn) return;
+    const b=document.createElement('button'); b.type='button'; b.className='btn pk-btn'; b.innerHTML=`${ic('grid')} Tabela`; b.title='Inserir elementos clicando na tabela';
+    i.insertAdjacentElement('afterend',b); i._pkBtn=b;
+    b.onclick=()=>{ if(pkPop){ fecharSeletor(); return; } i.focus(); abrirSeletor(i,'f'); }; });
 }
 window.abrirFerramentas=abrirFerramentas;
 $('toolsBtn').onclick=()=>abrirFerramentas(toolAtual);
@@ -143,7 +178,7 @@ const IMPL={};
 // ---------- 1. Comparar ----------
 IMPL.comparar=function(B){
   const ini = atual ? [atual, EL[atual.Z] , EL[atual.Z+1]].filter(Boolean) : [EL[10],EL[18],EL[36]];
-  B.innerHTML=`<p class="muted">Escolha até três elementos (nome, símbolo ou número atômico).</p>
+  B.innerHTML=`<p class="muted">Escolha até três elementos: clique no campo e toque na tabela, ou digite o nome, símbolo ou número atômico.</p>
     <div class="cmp-pick">${[0,1,2].map(i=>`<input list="dlEl" class="cmpIn" value="${ini[i]?ini[i].s+' — '+ini[i].n:''}" placeholder="Elemento ${i+1}" aria-label="Elemento ${i+1}">`).join('')}</div>
     <datalist id="dlEl">${EL.map(e=>`<option value="${e.s} — ${e.n}">`).join('')}</datalist><div id="cmpOut"></div>`;
   const ROWS=[
@@ -617,7 +652,7 @@ IMPL.esteq=function(B){
 // ---------- 14. Tipos de ligação ----------
 const VALENCIA={H:1,B:3,C:4,N:3,O:2,F:1,Si:4,P:3,S:2,Cl:1,Se:2,Br:1,I:1,As:3,Te:2,Ge:4};
 IMPL.ligacoes=function(B){
-  B.innerHTML=`<p class="muted">Escolha dois elementos (podem ser iguais).</p>
+  B.innerHTML=`<p class="muted">Escolha dois elementos (podem ser iguais): clique no campo e toque na tabela, ou digite.</p>
     <div class="cmp-pick"><input list="dlEl3" id="lgA" value="Na — Sódio" aria-label="Primeiro elemento"><input list="dlEl3" id="lgB" value="Cl — Cloro" aria-label="Segundo elemento"></div>
     <datalist id="dlEl3">${EL.map(e=>`<option value="${e.s} — ${e.n}">`).join('')}</datalist>
     <div class="row" style="margin-top:0"><span class="muted small">Exemplos:</span>${[['Na','Cl'],['H','H'],['H','O'],['C','O'],['Mg','O'],['Fe','Fe'],['H','Cl'],['Al','O'],['N','H'],['Cu','Zn']].map(([a,c])=>`<button class="btn small" data-a="${a}" data-b="${c}">${a}–${c}</button>`).join('')}</div>

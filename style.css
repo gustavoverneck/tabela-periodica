@@ -504,3 +504,18 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 
 .logo-img{width:48px;height:48px;flex:none;border-radius:11px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 @media (max-width:760px){.logo-img{width:40px;height:40px;border-radius:9px}}
+
+/* ===== Seletor de elementos pela tabela ===== */
+.pk-in{cursor:pointer}
+.pk-btn{flex:none}
+.pkpop{position:fixed;z-index:200;background:var(--panel);border:1px solid var(--line);border-radius:var(--r3);box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 12px 12px}
+.pkpop.pk-mob{left:6px;right:6px;bottom:6px;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.pk-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--mut);margin-bottom:8px}
+.pk-x{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px;display:flex}
+.pk-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px}
+.pk-gap{height:6px}
+.pk-grid button{position:relative;aspect-ratio:1/1.05;border:0;border-radius:4px;background:var(--c);color:var(--ink);font:700 clamp(.6rem,1.9vw,.86rem) var(--fh);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;min-width:0}
+.pk-grid button i{position:absolute;top:1px;left:2px;font:500 .48rem var(--fb);opacity:.7;font-style:normal}
+.pk-grid button:hover,.pk-grid button:focus-visible{outline:2px solid var(--sel);outline-offset:1px;z-index:1}
+.pk-grid button.on{outline:2px solid var(--sel);outline-offset:1px}
+@media (max-width:760px){.pk-grid button i{display:none}}
