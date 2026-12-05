@@ -1,52 +1,75 @@
 # Tabela Periódica Interativa
 
-Site estático para o GitHub Pages, sem dependências externas. Publicado em
-**https://gustavoverneck.github.io/tabela-periodica/**.
+Uma tabela periódica para usar em sala de aula, no computador, no projetor ou no celular. É gratuita, não pede cadastro e funciona até sem internet depois da primeira visita.
 
-## O que tem
+👉 **Acesse: https://gustavoverneck.github.io/tabela-periodica/**
 
-- **Dois temas**: Laboratório noturno (escuro) e Pôster científico (claro, bom para projetor e impressão).
-- **Modos em abas**: Categorias · Tendências · Temperatura · Formas estáveis · Origem (fonte cósmica de cada elemento, nas categorias de J. A. Johnson, *Science* 2019; classificação qualitativa).
-- **Prévia** do elemento no espaço vazio da tabela ao passar o mouse; **ficha em abas** (Estrutura · Elétrons · Propriedades · Isótopos · Sobre), aberta como painel lateral no computador e como folha deslizante no celular.
-- **Celular**: barra inferior com busca, visualização, quiz e tema; controle de tamanho da tabela.
+## Para que serve
 
-- **118 elementos** com massa, grupo, período, estado físico, eletronegatividade, pontos de fusão e ebulição, densidade, raio atômico, energia de ionização, afinidade eletrônica e ano e autor da descoberta.
-- **Distribuição eletrônica** no diagrama de Linus Pauling, por camadas e em notação de gás nobre, com as exceções reais (Cr, Cu, Pd, Au…). Há também uma **animação** do preenchimento pelas diagonais do diagrama.
-- **Modelo de camadas** animado e **diagrama de orbitais** (regra de Hund).
-- **Modelo 3D** da forma mais estável de cada elemento (H₂, O₂, S₈, P₄, grafite, redes CCC, CFC e HC…), com **alótropos** lado a lado: grafite × diamante × C₆₀, O₂ × O₃, fósforo branco × vermelho × negro, ferro α × γ, entre outros.
-- **Espectro de emissão** visível dos elementos mais usados em aula e testes de chama.
-- **Fotos** de cada elemento na aba Sobre, carregadas na hora do Wikimedia Commons pela API da Wikipédia, com autor e licença de cada imagem (precisa de internet).
-- **Isótopos** naturais com abundância e radioisótopos importantes com meia-vida.
-- **Botão "Formas estáveis"**: mostra a tabela inteira com a forma em que cada elemento existe a 25 °C.
-- **Mapas de tendências**: colore a tabela por raio atômico, eletronegatividade, energia de ionização, densidade, fusão, ebulição ou ano de descoberta.
-- **Estado físico × temperatura**: um controle deslizante de −273 °C a 6000 °C.
-- **Quiz** com níveis e tipos de pergunta.
-- **Elemento do dia** no espaço vazio da tabela e **íons comuns** (com configuração eletrônica) na ficha de cada elemento.
-- **Ferramentas** (botão no topo ou `#ferramentas/nome`): comparar elementos · gráficos de tendências × Z · teste de chama · átomo de hidrogênio (níveis e transições) · energia de ligação nuclear por núcleon · séries radioativas e simulação de meia-vida · montar moléculas (geometria e polaridade) · calculadora de massa molar · balanceamento de equações · estequiometria (com reagente limitante e rendimento) · tipos de ligação · entalpia de reação (Lei de Hess e energias de ligação, com diagrama de energia) · efeito fotoelétrico · modelo de Bohr animado · questões originais no estilo do Enem · desafio de 60 segundos · atividade para imprimir · QR code para a turma.
-- **Modo projetor**, com letras grandes e alto contraste.
-- **Link direto** para cada elemento: `.../#Fe`, `.../#Au`, ou `.../#quiz` para abrir o quiz.
-- **PWA**: pode ser instalado no celular e funciona offline depois da primeira visita.
-- **Prévia do link** (Open Graph) ao compartilhar no WhatsApp e em redes sociais.
+Toque em qualquer elemento para ver tudo sobre ele: como os elétrons se distribuem, as propriedades, os isótopos, de onde ele veio no universo, fotos reais e a forma em que é encontrado na natureza (por exemplo, o hidrogênio aparece como H₂).
 
-## Arquivos
+A ideia é ajudar o professor a explicar e o aluno a explorar por conta própria.
+
+## O que dá para fazer
+
+**Explorar a tabela**
+- Ver a tabela por famílias, por tendências (raio, eletronegatividade, energia de ionização…), pelo estado físico em qualquer temperatura ou pela origem de cada elemento no universo.
+- Trocar para a visão **Formas estáveis**, que mostra como cada elemento existe a 25 °C.
+- Ver os elementos em 3D e comparar formas diferentes do mesmo elemento, como grafite e diamante.
+
+**Entender o átomo**
+- Distribuição eletrônica no diagrama de Linus Pauling, com animação.
+- Modelo de Bohr animado, níveis de energia do hidrogênio e espectros de emissão.
+- Teste de chama e efeito fotoelétrico.
+
+**Resolver exercícios**
+- Calculadora de massa molar, balanceamento de equações e estequiometria.
+- Tipos de ligação, montagem de moléculas e entalpia de reação.
+- Radioatividade e meia-vida.
+
+**Para a sala de aula**
+- **Experimentos** organizados por conteúdo, com nível de dificuldade e de perigo, materiais, passo a passo, explicação e cuidados de segurança. Cada roteiro pode ser impresso.
+- Questões no estilo do Enem, com comentários.
+- Quiz e desafio de 60 segundos.
+- Atividade de completar a tabela, pronta para imprimir.
+- QR code para os alunos abrirem o site no celular.
+- Modo projetor, com letras grandes e mais contraste.
+
+## Dicas
+
+- **No celular:** abra o site e escolha "Adicionar à tela inicial" para usar como aplicativo, inclusive sem internet. As fotos dos elementos são a única parte que precisa de conexão.
+- **Link direto para um elemento:** acrescente o símbolo no fim do endereço, como `…/tabela-periodica/#Fe` para o ferro.
+- **Tema claro:** funciona melhor no projetor e na impressão.
+
+## De onde vêm os dados
+
+- Propriedades físicas: [Periodic-Table-JSON](https://github.com/Bowserinator/Periodic-Table-JSON) (CC BY-SA 3.0).
+- Anos de descoberta: pacote [periodic-table](https://www.npmjs.com/package/periodic-table) (ISC).
+- Abundância dos isótopos: pacote [all-isotopes](https://www.npmjs.com/package/all-isotopes) (MIT, valores do NIST).
+- Linhas espectrais: NIST Atomic Spectra Database.
+- Origem dos elementos: categorias de J. A. Johnson (*Science*, 2019).
+- Fotos: Wikimedia Commons, com autor e licença indicados em cada imagem.
+- Gerador de QR code: Kazuhiko Arase (MIT).
+
+Encontrou um erro ou tem uma sugestão? Abra uma *issue* aqui no GitHub.
+
+---
+
+<details>
+<summary>Para quem quiser mexer no código</summary>
+
+O site é feito só com HTML, CSS e JavaScript, sem instalação nem compilação: basta editar os arquivos e publicar no GitHub Pages.
 
 | Arquivo | Conteúdo |
 |---|---|
 | `index.html` | estrutura da página |
 | `style.css` | aparência |
-| `app.js` | lógica e dados descritivos (constante `RAW`, uma linha por elemento) |
-| `data.js` | propriedades físicas, isótopos e linhas espectrais |
-| `data2.js` | estados de oxidação e energia de ligação nuclear (massas do NIST) |
+| `app.js` | tabela, ficha dos elementos e textos descritivos |
+| `data.js`, `data2.js` | propriedades, isótopos, espectros e estados de oxidação |
 | `tools.js` | ferramentas |
-| `vendor/qrcode.js` | gerador de QR code (Kazuhiko Arase, licença MIT) |
-| `sw.js`, `manifest.webmanifest`, `icons/` | funcionamento offline e instalação |
-| `og.png` | imagem de prévia do link |
+| `exp.js` | roteiros de experimentos |
+| `sw.js`, `manifest.webmanifest`, `icons/` | instalação e uso sem internet |
 
-Ao alterar arquivos, aumente a versão `CACHE` em `sw.js` (ex.: `tabela-v3`) para que celulares com o app instalado recebam a atualização.
+Depois de alterar qualquer arquivo, aumente o número de `CACHE` em `sw.js` e o `?v=` dos scripts no `index.html` para que todos recebam a versão nova.
 
-## Créditos dos dados
-
-- Propriedades físicas: [Periodic-Table-JSON](https://github.com/Bowserinator/Periodic-Table-JSON) (CC BY-SA 3.0).
-- Anos de descoberta: pacote npm [periodic-table](https://www.npmjs.com/package/periodic-table) (ISC).
-- Abundâncias isotópicas: pacote npm [all-isotopes](https://www.npmjs.com/package/all-isotopes) (MIT, valores do NIST).
-- Linhas espectrais: seleção a partir do NIST Atomic Spectra Database.
+</details>
