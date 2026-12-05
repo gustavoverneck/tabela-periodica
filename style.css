@@ -519,3 +519,9 @@ footer{color:var(--mut);font-size:.75rem;text-align:center;padding:10px 24px 34p
 .pk-grid button:hover,.pk-grid button:focus-visible{outline:2px solid var(--sel);outline-offset:1px;z-index:1}
 .pk-grid button.on{outline:2px solid var(--sel);outline-offset:1px}
 @media (max-width:760px){.pk-grid button i{display:none}}
+
+/* Escolha entre quiz e desafio */
+.qmodo{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px;margin:18px 60px 0 22px;width:fit-content;max-width:calc(100% - 82px);flex-wrap:wrap}
+.qmodo button{border:0;background:none;color:var(--mut);font:600 .85rem var(--fb);padding:7px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.qmodo button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.qmodo button:not(.on):hover{color:var(--txt)}

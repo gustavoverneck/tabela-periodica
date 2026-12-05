@@ -922,14 +922,14 @@ cv.addEventListener('pointerup',solta); cv.addEventListener('pointercancel',solt
 
 // ---------- quiz ----------
 const qov=$('qov');
-let Q={n:0,ok:0,total:10,cur:null};
+let Q={n:0,ok:0,total:10,cur:null,usados:[]};
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function formaTxt(e){ const S=STRUCT[e.st]; if(e.st==='mono') return 'átomos isolados (monoatômico)'; if(['di','diliq','dicr'].includes(e.st)) return `moléculas ${e.formula}`; if(e.st==='p4') return 'moléculas tetraédricas P₄'; if(e.st==='s8') return 'anéis S₈'; return S.name.toLowerCase(); }
 function novaPergunta(){
   const max=+$('qnivel').value; const pool=EL.filter(e=>e.Z<=max);
   let tipo=$('qtipo').value; if(tipo==='mix') tipo=pick(['cfg','cfg2','forma','val']);
-  const e=pick(pool); let q,opts,ok,exp;
+  const livres=pool.filter(x=>!Q.usados.includes(x.Z)); const e=pick(livres.length?livres:pool); Q.usados.push(e.Z); let q,opts,ok,exp;
   const outros=(n,f)=>shuffle(pool.filter(x=>x!==e && f(x))).slice(0,n);
   if(tipo==='cfg'){
     q=`Qual elemento tem a distribuição eletrônica<div class="cfg">${fmt(config(e.Z),false)}</div>`;
@@ -980,10 +980,11 @@ $('qnext').onclick=()=>{
   novaPergunta();
 };
 const nextHandler=$('qnext').onclick; function restaurarNext(){ $('qnext').onclick=nextHandler; }
-function iniciarQuiz(){ Q={n:0,ok:0,total:10,cur:null}; restaurarNext(); novaPergunta(); }
+function iniciarQuiz(){ Q={n:0,ok:0,total:10,cur:null,usados:[]}; restaurarNext(); novaPergunta(); }
 function abrirQuiz(){ if(ov.classList.contains('open')) fechar(); qov.classList.add('open'); document.body.style.overflow='hidden'; iniciarQuiz(); }
 function fecharQuiz(){ qov.classList.remove('open'); document.body.style.overflow=''; }
 $('quizBtn').onclick=abrirQuiz; $('qfechar').onclick=fecharQuiz;
+$('qDesafio').onclick=()=>{ fecharQuiz(); abrirFerramentas('desafio'); };
 qov.onclick=ev=>{ if(ev.target===qov) fecharQuiz(); };
 $('qnivel').onchange=iniciarQuiz; $('qtipo').onchange=iniciarQuiz;
 

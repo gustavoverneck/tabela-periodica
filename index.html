@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script>try{if(localStorage.getItem('tema')==='claro')document.documentElement.classList.add('light')}catch(e){}</script>
 </head>
 <body>
@@ -230,6 +230,7 @@
 <div class="overlay quizov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qtit">
   <div class="card quiz">
     <button class="close" id="qfechar" aria-label="Fechar quiz"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div class="qmodo" role="tablist" aria-label="Tipo de jogo"><button class="on" aria-selected="true">Quiz (10 perguntas)</button><button id="qDesafio"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg> Desafio de 60 segundos</button></div>
     <div class="qhead"><h2 id="qtit">Quiz da tabela periódica</h2>
       <label class="sel">Nível
         <select id="qnivel"><option value="20">Básico (Z ≤ 20)</option><option value="36">Intermediário (Z ≤ 36)</option><option value="86">Avançado (Z ≤ 86)</option></select>
@@ -256,11 +257,11 @@
 </div>
 <div id="printArea" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="data.js?v=17"></script>
-<script src="data2.js?v=17"></script>
+<script src="data.js?v=18"></script>
+<script src="data2.js?v=18"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="app.js?v=17"></script>
-<script src="exp.js?v=17"></script>
-<script src="tools.js?v=17"></script>
+<script src="app.js?v=18"></script>
+<script src="exp.js?v=18"></script>
+<script src="tools.js?v=18"></script>
 </body>
 </html>

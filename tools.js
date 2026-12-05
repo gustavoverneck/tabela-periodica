@@ -491,18 +491,30 @@ IMPL.desafio=function(B){
     <div class="dz-q" id="dzQ">Acerte o máximo possível em 60 segundos.</div><div class="qopts" id="dzO"></div>
     <div class="row" style="justify-content:center"><button class="btn primary" id="dzGo">${ic('play')} Começar</button></div></div>
     <h3 style="margin-top:16px">Melhores pontuações neste aparelho</h3><div id="dzR"></div>`;
-  let timer=null, left=60, pts=0, erros=0, cur=null;
+  let timer=null, left=60, pts=0, erros=0, cur=null, deck=[];
+  // Baralho sem repetição: só volta a sortear um elemento depois que todos do nível saíram
+  const proximo=pool=>{ if(!deck.length) deck=shuffle([...pool]); return deck.pop(); };
+  const ini=s=>norm(s)[0];
+  // Alternativas parecidas com a resposta, para gerar dúvida
+  const semelhanca=(e,x,m)=>{ const [ce,re]=pos(e.Z), [cx,rx]=pos(x.Z); let s=0;
+    if(m==='ns'){ if(ini(x.s)===ini(e.n)) s+=3; if(ini(x.s)===ini(e.s)) s+=2; if(x.s.length>1&&norm(e.n).includes(x.s.toLowerCase())) s+=2; }
+    else if(m==='sn'){ if(ini(x.n)===ini(e.s)) s+=3; if(ini(x.s)===ini(e.s)) s+=2; if(ini(x.n)===ini(e.n)) s+=1; }
+    else { const d=Math.abs(x.Z-e.Z); if(d<=2) s+=3; else if(d<=5) s+=1.5; if(ini(x.s)===ini(e.s)) s+=1; }
+    if(ce===cx && re<9) s+=1; if(re===rx && Math.abs(ce-cx)<=2) s+=1;
+    return s+Math.random()*1.8; };
   const rk=()=>{ let r=[]; try{ r=JSON.parse(store.get('ranking')||'[]'); }catch(e){} return r; };
   const showR=()=>{ const r=rk(); $('dzR').innerHTML=r.length?`<ol class="rank">${r.map(x=>`<li><b>${x.p}</b> pontos <span class="muted small">· ${x.m} · ${x.d}</span></li>`).join('')}</ol>`:'<p class="muted">Nenhuma partida ainda.</p>'; };
-  const ask=()=>{ if(!$('dzN')) return; const max=+$('dzN').value, m=$('dzM').value; const pool=EL.filter(e=>e.Z<=max); const e=pick(pool); cur=e;
-    const opts=shuffle([e,...shuffle(pool.filter(x=>x!==e)).slice(0,3)]);
+  const ask=()=>{ if(!$('dzN')) return; const max=+$('dzN').value, m=$('dzM').value; const pool=EL.filter(e=>e.Z<=max); const e=proximo(pool); cur=e;
+    const cand=EL.filter(x=>x!==e && x.Z<=Math.max(max,e.Z+6)).map(x=>[x,semelhanca(e,x,m)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const opts=shuffle([e,...cand.slice(0,3)]);
     $('dzQ').innerHTML= m==='ns'?`<b>${e.n}</b>`: m==='sn'?`<b style="font-family:var(--fh);font-size:2rem">${e.s}</b>`:`<b>Z = ${e.Z}</b>`;
     $('dzO').innerHTML=opts.map(o=>`<button data-z="${o.Z}">${m==='sn'?o.n:o.s}</button>`).join('');
     $('dzO').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.z===cur.Z; b.classList.add(ok?'ok':'bad'); if(ok) pts++; else { erros++; $('dzO').querySelector(`[data-z="${cur.Z}"]`).classList.add('ok'); } $('dzP').textContent=pts; setTimeout(()=>{ if(left>0) ask(); }, ok?150:600); }); };
   const fim=()=>{ clearInterval(timer); timer=null; $('dzO').innerHTML=''; $('dzQ').innerHTML=`Fim! Você fez <b>${pts}</b> pontos (${erros} erro${erros===1?'':'s'}).`;
     const r=rk(); r.push({p:pts,m:$('dzM').selectedOptions[0].text+', '+$('dzN').selectedOptions[0].text,d:new Date().toLocaleDateString('pt-BR')}); r.sort((a,b)=>b.p-a.p); store.set('ranking',JSON.stringify(r.slice(0,5))); showR();
     $('dzGo').hidden=false; $('dzGo').innerHTML=ic('rotate')+' Jogar de novo'; };
-  $('dzGo').onclick=()=>{ pts=0; erros=0; left=60; $('dzP').textContent=0; $('dzT').textContent=60; $('dzGo').hidden=true; ask();
+  $('dzM').onchange=$('dzN').onchange=()=>{ deck=[]; };
+  $('dzGo').onclick=()=>{ pts=0; erros=0; left=60; deck=[]; $('dzP').textContent=0; $('dzT').textContent=60; $('dzGo').hidden=true; ask();
     timer=setInterval(()=>{ left--; $('dzT').textContent=left; $('dzT').classList.toggle('low',left<=10); if(left<=0) fim(); },1000); };
   showR();
   return ()=>{ clearInterval(timer); left=0; };
